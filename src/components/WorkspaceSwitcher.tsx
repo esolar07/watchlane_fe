@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronsUpDown, Plus, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronsUpDown, Plus, Loader2, Lock } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { createWorkspace } from "@/services/api";
-import { isLimitReachedError } from "@/lib/errors";
+import { BillingErrorMessage } from "@/components/BillingNotice";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceSwitcherProps {
@@ -34,9 +35,12 @@ interface WorkspaceSwitcherProps {
 
 export function WorkspaceSwitcher({ collapsed = false }: WorkspaceSwitcherProps) {
   const { workspaces, activeWorkspace, isLoading, selectWorkspace, refetch } = useWorkspace();
-  const { isWithinLimit } = useEntitlements();
+  const { isWithinLimit, isAtLimit } = useEntitlements();
   const [createOpen, setCreateOpen] = useState(false);
+  // Backend doesn't report workspaces_used yet, so this reads 0 and may allow an attempt the
+  // server rejects with 403; that error is shown in the dialog.
   const canCreateWorkspace = isWithinLimit("workspace_limit");
+  const showWorkspaceUpgrade = isAtLimit("workspace_limit");
 
   if (isLoading && !activeWorkspace) return <SwitcherSkeleton collapsed={collapsed} />;
   if (!activeWorkspace) {
@@ -94,6 +98,17 @@ export function WorkspaceSwitcher({ collapsed = false }: WorkspaceSwitcherProps)
               <DropdownMenuItem onSelect={() => setCreateOpen(true)} className="gap-2">
                 <Plus className="h-4 w-4" />
                 <span>Create workspace…</span>
+              </DropdownMenuItem>
+            </>
+          )}
+          {showWorkspaceUpgrade && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className="gap-2 text-muted-foreground">
+                <Link href="/pricing">
+                  <Lock className="h-4 w-4" />
+                  <span>Upgrade for more workspaces</span>
+                </Link>
               </DropdownMenuItem>
             </>
           )}
@@ -172,11 +187,11 @@ interface CreateWorkspaceDialogProps {
 function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspaceDialogProps) {
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<unknown>(null);
 
   function reset() {
     setName("");
-    setErrorMessage(null);
+    setCreateError(null);
   }
 
   function handleClose(nextOpen: boolean) {
@@ -189,13 +204,13 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
     const trimmed = name.trim();
     if (!trimmed) return;
     setSubmitting(true);
-    setErrorMessage(null);
+    setCreateError(null);
     try {
       const created = await createWorkspace(trimmed);
       await onCreated(created.id);
       handleClose(false);
     } catch (caught) {
-      setErrorMessage(formatCreateError(caught));
+      setCreateError(caught ?? "Failed to create workspace");
     } finally {
       setSubmitting(false);
     }
@@ -220,7 +235,7 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
               disabled={submitting}
             />
           </div>
-          {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
+          <BillingErrorMessage error={createError} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => handleClose(false)} disabled={submitting}>
               Cancel
@@ -235,10 +250,3 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
   );
 }
 
-function formatCreateError(caught: unknown): string {
-  if (isLimitReachedError(caught)) {
-    const body = caught.body;
-    return `You've used ${body.current ?? "all"} of ${body.limit ?? "your"} workspaces.`;
-  }
-  return caught instanceof Error ? caught.message : "Failed to create workspace";
-}

@@ -20,16 +20,13 @@ function InviteContent() {
 
   const [teamName, setTeamName] = useState("");
   const [oauthUrl, setOauthUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(Boolean(code));
+  const [fetchError, setFetchError] = useState("");
+  const error = code ? fetchError : "No invite code provided.";
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    if (!code) {
-      setError("No invite code provided.");
-      setIsLoading(false);
-      return;
-    }
+    if (!code) return;
 
     getInviteUrl(code)
       .then((data) => {
@@ -37,7 +34,7 @@ function InviteContent() {
         setOauthUrl(data.url);
       })
       .catch((err) => {
-        setError(
+        setFetchError(
           err instanceof Error ? err.message : "Invalid or expired invite link"
         );
       })

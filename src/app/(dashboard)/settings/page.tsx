@@ -9,6 +9,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LimitBadge } from "@/components/LimitBadge";
+import { ACTIVATE_MESSAGE, BillingActionButton, UpgradeLink } from "@/components/BillingNotice";
+import { usePlans } from "@/hooks/usePlans";
+import { LEGACY_PLAN_SLUG, findPlan, formatPlanPrice } from "@/lib/plans";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useMe } from "@/hooks/useMe";
@@ -56,25 +59,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Plan</CardTitle>
-          <CardDescription>Your current plan.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-semibold">{user?.currentPlan.name ?? "—"}</span>
-            {user && (
-              <Badge variant="outline" className="text-xs">{user.currentPlan.slug}</Badge>
-            )}
-          </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <UsageRow label="Mailboxes" feature="mailbox_limit" />
-            <UsageRow label="Teams" feature="team_limit" />
-            <UsageRow label="History" feature="history_days" />
-          </div>
-        </CardContent>
-      </Card>
+      <PlanCard plan={entitlements?.plan ?? user?.currentPlan ?? null} />
 
       <Card>
         <CardHeader>
@@ -97,6 +82,55 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+type PlanIdentity = { slug: string; name: string } | null;
+
+function PlanCard({ plan }: { plan: PlanIdentity }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Plan</CardTitle>
+        <CardDescription>The plan that applies to this workspace.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {plan ? <ActivePlanSummary plan={plan} /> : <NoPlanSummary />}
+      </CardContent>
+    </Card>
+  );
+}
+
+function NoPlanSummary() {
+  return (
+    <div className="space-y-3">
+      <p className="text-lg font-semibold">No active plan</p>
+      <p className="text-sm text-muted-foreground">{ACTIVATE_MESSAGE} <UpgradeLink /></p>
+      <div className="max-w-xs"><BillingActionButton intent="activate" /></div>
+    </div>
+  );
+}
+
+function ActivePlanSummary({ plan }: { plan: NonNullable<PlanIdentity> }) {
+  const { plans } = usePlans();
+  const listedPlan = findPlan(plans, plan.slug);
+  const isLegacy = plan.slug === LEGACY_PLAN_SLUG;
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-lg font-semibold">{plan.name}</span>
+        {listedPlan && <span className="text-sm text-muted-foreground">{formatPlanPrice(listedPlan.monthlyPriceCents)}</span>}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <UsageRow label="Mailboxes" feature="mailbox_limit" />
+        <UsageRow label="Teams" feature="team_limit" />
+        <UsageRow label="History" feature="history_days" />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {isLegacy ? "Your current limits stay in place until you choose a paid plan. " : "Need more room? "}
+        <UpgradeLink label={isLegacy ? "Choose a paid plan" : "Compare plans"} />
+      </p>
+    </>
   );
 }
 

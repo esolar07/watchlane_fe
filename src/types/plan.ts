@@ -12,6 +12,8 @@ export interface Plan {
   description: string | null;
   isActive: boolean;
   sortOrder: number;
+  /** null = custom pricing (Enterprise). */
+  monthlyPriceCents: number | null;
   features: PlanFeatureRow[];
 }
 

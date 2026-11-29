@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Minus, X, Loader2 } from "lucide-react";
+import { Check, Minus, X, Loader2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
 export type MonitoredState = boolean | null;
 
@@ -13,10 +14,19 @@ interface MonitoredControlProps {
   onChange: (next: MonitoredState) => void;
 }
 
-function nextState(current: MonitoredState): MonitoredState {
+// Without folder_monitoring the cycle skips "monitored": turning monitoring off or back to
+// inherit is always allowed by the server, turning it on is not.
+function nextState(current: MonitoredState, canEnable: boolean): MonitoredState {
+  if (!canEnable) return current === false ? null : false;
   if (current === null) return true;
   if (current === true) return false;
   return null;
+}
+
+function controlTitle(disabled: boolean | undefined, canEnable: boolean): string {
+  if (disabled) return "This folder cannot be edited";
+  if (!canEnable) return "Folder monitoring isn't included in your plan. You can still turn monitoring off.";
+  return "Click to cycle: inherit → monitored → not monitored";
 }
 
 function stateLabel(value: MonitoredState, effective: boolean): string {
@@ -35,6 +45,7 @@ export function FolderMonitoredControl({
   onChange,
 }: MonitoredControlProps) {
   const label = stateLabel(value, effective);
+  const canEnable = useEntitlements().hasFeature("folder_monitoring");
 
   const styles =
     value === true
@@ -54,7 +65,7 @@ export function FolderMonitoredControl({
       role="switch"
       aria-checked={value === true ? "true" : value === false ? "false" : "mixed"}
       aria-label={`Monitoring: ${label}. Click to change.`}
-      onClick={() => !disabled && !loading && onChange(nextState(value))}
+      onClick={() => !disabled && !loading && onChange(nextState(value, canEnable))}
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
@@ -62,16 +73,13 @@ export function FolderMonitoredControl({
         "disabled:cursor-not-allowed disabled:opacity-60",
         styles,
       )}
-      title={
-        disabled
-          ? "This folder cannot be edited"
-          : "Click to cycle: inherit → monitored → not monitored"
-      }
+      title={controlTitle(disabled, canEnable)}
     >
       <Icon
         className={cn("h-3 w-3 shrink-0", loading && "animate-spin")}
       />
       <span>{label}</span>
+      {!canEnable && !disabled && <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Locked on your plan" />}
     </button>
   );
 }

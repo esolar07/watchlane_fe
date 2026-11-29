@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/Layout";
 import { useAuth } from "@/components/AuthProvider";
+import { PlanGate } from "@/components/PlanGate";
 
 export default function DashboardLayout({
   children,
@@ -21,7 +22,11 @@ export default function DashboardLayout({
   if (isLoading) return <FullScreenSpinner />;
   if (!isAuthenticated) return null;
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      <PlanGate>{children}</PlanGate>
+    </AppShell>
+  );
 }
 
 function FullScreenSpinner() {

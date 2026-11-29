@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Clock,
   Inbox,
-  Lock,
   Mail,
   RefreshCw,
   ShieldAlert,
@@ -24,42 +23,18 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useAggregateDashboard } from "@/hooks/useAggregateDashboard";
 import {
   useAllOperationalDashboards,
   type OperationalEntry,
 } from "@/hooks/useAllOperationalDashboards";
-import { useEntitlements } from "@/hooks/useEntitlements";
 import { useWorkspaceMailboxes, workspaceHasNoMailboxes } from "@/hooks/useWorkspaceMailboxes";
 import { Metric, complianceColor } from "@/components/coverage-metrics";
 import { SnapshotBreakdown } from "@/components/snapshot-breakdown";
+import { DatePresetFilter } from "@/components/date-preset-filter";
+import { getDateRange, type DatePreset } from "@/lib/date-presets";
 import { cn, formatMinutes } from "@/lib/utils";
 import type { AggregateDashboard } from "@/types/dashboard";
-
-type DatePreset = "today" | "7d" | "30d" | "90d";
-
-const presets: { value: DatePreset; label: string; requiredDays: number }[] = [
-  { value: "today", label: "Today", requiredDays: 1 },
-  { value: "7d", label: "7 days", requiredDays: 7 },
-  { value: "30d", label: "30 days", requiredDays: 30 },
-  { value: "90d", label: "90 days", requiredDays: 90 },
-];
-
-function getDateRange(preset: DatePreset) {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  if (preset === "7d") start.setDate(start.getDate() - 6);
-  if (preset === "30d") start.setDate(start.getDate() - 29);
-  if (preset === "90d") start.setDate(start.getDate() - 89);
-  return { startDate: start.toISOString(), endDate: end.toISOString() };
-}
 
 export default function DashboardPage() {
   const { teams, mailboxCounts, isLoading: teamsLoading } = useWorkspaceMailboxes();
@@ -71,8 +46,6 @@ export default function DashboardPage() {
 
   const aggregate = useAggregateDashboard({ startDate, endDate });
   const perTeam = useAllOperationalDashboards(teams);
-  const { entitlements } = useEntitlements();
-  const historyDays = entitlements?.features.history_days ?? null;
 
   const isRefreshing = aggregate.isLoading || perTeam.isLoading;
 
@@ -102,7 +75,6 @@ export default function DashboardPage() {
             data={aggregate.data}
             datePreset={datePreset}
             onDatePresetChange={setDatePreset}
-            historyDays={historyDays}
           />
           {teams.length > 1 && (
             <TeamList teams={teams} entries={perTeam.entries} />
@@ -143,66 +115,6 @@ function DashboardHeader({
           Refresh
         </Button>
       </div>
-    </div>
-  );
-}
-
-function DateFilter({
-  value,
-  onChange,
-  historyDays,
-}: {
-  value: DatePreset;
-  onChange: (next: DatePreset) => void;
-  historyDays: number | null;
-}) {
-  return (
-    <div className="flex items-center rounded-lg border bg-card p-0.5">
-      {presets.map((p) => {
-        const isLocked =
-          historyDays !== null && p.requiredDays > historyDays;
-        if (isLocked) {
-          return (
-            <Tooltip key={p.value}>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled
-                    className="h-8 rounded-md px-3 text-xs font-medium text-muted-foreground opacity-60"
-                  >
-                    {p.label}
-                    <Lock
-                      className="ml-1 h-3 w-3"
-                      aria-hidden="true"
-                    />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="text-xs">
-                  Upgrade your plan to access {p.label}.
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          );
-        }
-        return (
-          <Button
-            key={p.value}
-            variant={value === p.value ? "default" : "ghost"}
-            size="sm"
-            onClick={() => onChange(p.value)}
-            className={cn(
-              "h-8 rounded-md px-3 text-xs font-medium",
-              value !== p.value && "text-muted-foreground",
-            )}
-          >
-            {p.label}
-          </Button>
-        );
-      })}
     </div>
   );
 }
@@ -331,12 +243,10 @@ function PeriodSection({
   data,
   datePreset,
   onDatePresetChange,
-  historyDays,
 }: {
   data: AggregateDashboard;
   datePreset: DatePreset;
   onDatePresetChange: (next: DatePreset) => void;
-  historyDays: number | null;
 }) {
   return (
     <section aria-label="Performance" className="space-y-4">
@@ -344,10 +254,10 @@ function PeriodSection({
         title="Performance"
         hint="Historical · changes with date filter"
         rightSlot={
-          <DateFilter
+          <DatePresetFilter
             value={datePreset}
             onChange={onDatePresetChange}
-            historyDays={historyDays}
+            className="h-8"
           />
         }
       />

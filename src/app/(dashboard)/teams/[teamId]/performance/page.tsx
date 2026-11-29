@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { usePerformanceDashboard } from "@/hooks/usePerformanceDashboard";
 import { LateResponseTable } from "@/components/late-response-table";
+import { DatePresetFilter } from "@/components/date-preset-filter";
+import { getDateRange, type DatePreset } from "@/lib/date-presets";
 import { TeamTabNav } from "@/components/team-tab-nav";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
 import {
@@ -29,26 +31,6 @@ import {
   complianceBg,
 } from "@/components/coverage-metrics";
 import type { PerformanceDashboard } from "@/types/dashboard";
-
-type DatePreset = "today" | "7d" | "30d" | "90d";
-
-const presets: { value: DatePreset; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "90d", label: "90 days" },
-];
-
-function getDateRange(preset: DatePreset) {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  if (preset === "7d") start.setDate(start.getDate() - 6);
-  if (preset === "30d") start.setDate(start.getDate() - 29);
-  if (preset === "90d") start.setDate(start.getDate() - 89);
-  return { startDate: start.toISOString(), endDate: end.toISOString() };
-}
 
 export default function TeamPerformancePage() {
   const params = useParams<{ teamId: string }>();
@@ -73,7 +55,7 @@ export default function TeamPerformancePage() {
       <TeamTabNav
         teamId={teamId}
         rightSlot={
-          <DateFilter value={datePreset} onChange={setDatePreset} />
+          <DatePresetFilter value={datePreset} onChange={setDatePreset} className="h-7" />
         }
       />
       <PerformanceContent data={data} isLoading={isLoading} error={error} />
@@ -98,33 +80,6 @@ function PageHeader({ onBack }: { onBack: () => void }) {
           </p>
         </div>
       </div>
-    </div>
-  );
-}
-
-function DateFilter({
-  value,
-  onChange,
-}: {
-  value: DatePreset;
-  onChange: (next: DatePreset) => void;
-}) {
-  return (
-    <div className="flex items-center rounded-lg border bg-card p-0.5">
-      {presets.map((p) => (
-        <Button
-          key={p.value}
-          variant={value === p.value ? "default" : "ghost"}
-          size="sm"
-          onClick={() => onChange(p.value)}
-          className={cn(
-            "h-7 rounded-md px-3 text-xs font-medium",
-            value !== p.value && "text-muted-foreground",
-          )}
-        >
-          {p.label}
-        </Button>
-      ))}
     </div>
   );
 }

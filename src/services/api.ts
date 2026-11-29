@@ -13,6 +13,7 @@ import {
 } from "@/types/dashboard";
 import { MeResponse } from "@/types/auth";
 import { EmailAccount, EmailFolder } from "@/types/email-account";
+import { Plan } from "@/types/plan";
 import { Rule, CreateRulePayload } from "@/types/rule";
 import {
   WorkspaceSummary,
@@ -348,6 +349,11 @@ export async function listMailboxInvites(teamId: string): Promise<MailboxInvite[
 export function revokeMailboxInvite(teamId: string, inviteId: string): Promise<void> {
   const path = `/api/teams/${teamId}/mailbox-invites/${inviteId}`;
   return apiRequest<void>(path, { method: "DELETE", scope: "team", teamId });
+}
+
+export async function getPlans(): Promise<Plan[]> {
+  const raw = await apiRequest<{ plans: Plan[] }>("/api/plans");
+  return raw.plans ?? [];
 }
 
 export async function getEntitlements(): Promise<Entitlements> {

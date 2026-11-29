@@ -16,6 +16,8 @@ import {
 import { HelpTooltip } from "@/components/ui/help-tooltip";
 import { complianceColor } from "@/components/coverage-metrics";
 import { cn } from "@/lib/utils";
+import { Lock } from "lucide-react";
+import { useHistoryLimit } from "@/hooks/useHistoryLimit";
 import {
   datePresetOptions,
   type DatePreset,
@@ -69,6 +71,8 @@ function PeriodSelect({
   value: DatePreset;
   onChange: (next: DatePreset) => void;
 }) {
+  const { isAllowed, lockedReason } = useHistoryLimit();
+  const hasLockedOption = datePresetOptions.some((opt) => !isAllowed(opt));
   return (
     <Select value={value} onValueChange={(v) => onChange(v as DatePreset)}>
       <SelectTrigger
@@ -79,10 +83,14 @@ function PeriodSelect({
       </SelectTrigger>
       <SelectContent align="end">
         {datePresetOptions.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value} className="text-xs">
+          <SelectItem key={opt.value} value={opt.value} disabled={!isAllowed(opt)} className="text-xs">
             {opt.label}
+            {!isAllowed(opt) && <Lock className="h-3 w-3" aria-label="Locked on your plan" />}
           </SelectItem>
         ))}
+        {hasLockedOption && (
+          <p className="max-w-[200px] px-2 py-1.5 text-[11px] text-muted-foreground">{lockedReason}</p>
+        )}
       </SelectContent>
     </Select>
   );

@@ -4,7 +4,8 @@ export interface AuthenticatedUser {
   email: string;
   avatarUrl?: string;
   onboardingCompletedAt: string | null;
-  currentPlan: { slug: string; name: string };
+  /** null = new user not yet activated on a plan. */
+  currentPlan: { slug: string; name: string } | null;
 }
 
 export type User = AuthenticatedUser;

@@ -1,5 +1,6 @@
 export type ApiErrorCode =
   | "LIMIT_REACHED"
+  | "SUBSCRIPTION_REQUIRED"
   | "FEATURE_NOT_AVAILABLE"
   | "VALIDATION_ERROR"
   | "NOT_AUTHORIZED"
@@ -24,9 +25,17 @@ export class ApiError extends Error {
   constructor(status: number, body: ApiErrorBody) {
     super(body.error || `HTTP ${status}`);
     this.status = status;
-    this.code = body.code ?? "UNKNOWN";
+    this.code = body.code ?? inferErrorCode(status, body);
     this.body = body;
   }
+}
+
+// The backend's 403 entitlement bodies carry no `code`; tell them apart by shape.
+function inferErrorCode(status: number, body: ApiErrorBody): ApiErrorCode {
+  if (status === 402) return "SUBSCRIPTION_REQUIRED";
+  if (status === 403 && typeof body.limit === "number") return "LIMIT_REACHED";
+  if (status === 403 && body.feature && body.plan) return "FEATURE_NOT_AVAILABLE";
+  return "UNKNOWN";
 }
 
 export async function parseHttpError(response: Response, fallback: string): Promise<ApiError> {
@@ -46,6 +55,10 @@ export function isLimitReachedError(thrown: unknown): thrown is ApiError {
 
 export function isFeatureUnavailableError(thrown: unknown): thrown is ApiError {
   return thrown instanceof ApiError && thrown.code === "FEATURE_NOT_AVAILABLE";
+}
+
+export function isSubscriptionRequiredError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.code === "SUBSCRIPTION_REQUIRED";
 }
 
 export function isOnboardingRequiredError(thrown: unknown): thrown is ApiError {

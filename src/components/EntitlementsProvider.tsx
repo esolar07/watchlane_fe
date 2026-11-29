@@ -24,6 +24,8 @@ interface EntitlementsContextValue {
   hasFeature: (key: BooleanFeatureKey) => boolean;
   isWithinLimit: (key: LimitFeatureKey, count?: number) => boolean;
   remaining: (key: LimitFeatureKey, count?: number) => number | null;
+  /** True only once entitlements have loaded and the limit is used up. */
+  isAtLimit: (key: LimitFeatureKey, count?: number) => boolean;
 }
 
 const EntitlementsContext = createContext<EntitlementsContextValue | null>(null);
@@ -94,9 +96,14 @@ export function EntitlementsProvider({ children }: { children: ReactNode }) {
     [entitlements],
   );
 
+  const isAtLimit = useCallback(
+    (key: LimitFeatureKey, count?: number) => entitlements !== null && !isWithinLimit(key, count),
+    [entitlements, isWithinLimit],
+  );
+
   return (
     <EntitlementsContext.Provider
-      value={{ entitlements, isLoading, error, refetch, hasFeature, isWithinLimit, remaining }}
+      value={{ entitlements, isLoading, error, refetch, hasFeature, isWithinLimit, remaining, isAtLimit }}
     >
       {children}
     </EntitlementsContext.Provider>

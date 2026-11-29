@@ -2,18 +2,11 @@
 
 import { useState } from "react";
 import { getAuthMailboxUrl } from "@/services/api";
-import { isLimitReachedError } from "@/lib/errors";
 
 interface ConnectState {
   connectingTeamId: string | null;
-  connectError: string | null;
-}
-
-function describeConnectError(caught: unknown): string {
-  if (!isLimitReachedError(caught)) {
-    return caught instanceof Error ? caught.message : "Failed to start connection.";
-  }
-  return `You've used ${caught.body.current ?? "all"} of ${caught.body.limit ?? "your"} mailboxes.`;
+  /** Raw caught error; render with <BillingErrorMessage> so 402/403 get the billing message. */
+  connectError: unknown;
 }
 
 async function startMailboxOAuth(teamId: string): Promise<void> {
@@ -26,8 +19,8 @@ export function useConnectMailbox() {
   const [state, setState] = useState<ConnectState>({ connectingTeamId: null, connectError: null });
   function connectMailbox(teamId: string) {
     setState({ connectingTeamId: teamId, connectError: null });
-    startMailboxOAuth(teamId).catch((caught) =>
-      setState({ connectingTeamId: null, connectError: describeConnectError(caught) }));
+    startMailboxOAuth(teamId).catch((caught: unknown) =>
+      setState({ connectingTeamId: null, connectError: caught }));
   }
   return { ...state, connectMailbox };
 }

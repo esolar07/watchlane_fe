@@ -92,7 +92,10 @@ export function DonutChart({
   const strokeWidth = 24;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  let cumulativeOffset = 0;
+  // Fraction of the ring that comes before each segment.
+  const startFractions = segments.map((_, index) =>
+    segments.slice(0, index).reduce((sum, seg) => sum + seg.value / total, 0),
+  );
 
   if (total === 0) {
     return (
@@ -121,11 +124,10 @@ export function DonutChart({
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {segments.map((seg) => {
+      {segments.map((seg, index) => {
         const pct = seg.value / total;
         const dashLength = pct * circumference;
-        const dashOffset = -cumulativeOffset * circumference;
-        cumulativeOffset += pct;
+        const dashOffset = -startFractions[index] * circumference;
         if (seg.value === 0) return null;
         return (
           <circle

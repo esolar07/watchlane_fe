@@ -18,6 +18,7 @@ import {
 } from "@/services/api";
 import type { EmailAccount, EmailFolder } from "@/types/email-account";
 import { FolderTree } from "@/components/folder-tree";
+import { BillingErrorMessage, FeatureLockedHint } from "@/components/BillingNotice";
 import type { MonitoredState } from "@/components/folder-monitored-control";
 export default function EmailAccountFoldersPage() {
   const params = useParams<{ accountId: string; teamId: string }>();
@@ -31,7 +32,7 @@ export default function EmailAccountFoldersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [backfillingIds, setBackfillingIds] = useState<Set<string>>(new Set());
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<unknown>(null);
 
   const isGmail = account?.provider === "google";
 
@@ -100,9 +101,7 @@ export default function EmailAccountFoldersPage() {
             f.id === folder.id ? { ...f, monitored: previous } : f,
           ),
         );
-        setActionError(
-          err instanceof Error ? err.message : "Failed to update folder",
-        );
+        setActionError(err instanceof Error ? err : "Failed to update folder");
       } finally {
         setPendingIds((prev) => {
           const next = new Set(prev);
@@ -208,12 +207,10 @@ export default function EmailAccountFoldersPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="px-0">
-            {actionError && (
-              <div className="mx-6 mb-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
-                <AlertOctagon className="h-4 w-4 shrink-0 text-destructive" />
-                <p className="text-sm text-destructive">{actionError}</p>
-              </div>
-            )}
+            <div className="mx-6 mb-3 space-y-2 empty:hidden">
+              <FeatureLockedHint feature="folder_monitoring" />
+              <BillingErrorMessage error={actionError} />
+            </div>
             <FolderTree
               folders={folders}
               pendingIds={pendingIds}

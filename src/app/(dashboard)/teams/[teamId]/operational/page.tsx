@@ -95,22 +95,14 @@ function PageHeader({
 }
 
 function useLastSyncedLabel(lastSyncAt?: string): string | null {
-  const [label, setLabel] = useState<string | null>(() =>
-    lastSyncAt ? formatRelative(lastSyncAt) : null,
-  );
+  // Re-render every 30s so the relative label stays fresh.
+  const [, setTick] = useState(0);
   useEffect(() => {
-    if (!lastSyncAt) {
-      setLabel(null);
-      return;
-    }
-    setLabel(formatRelative(lastSyncAt));
-    const timer = setInterval(
-      () => setLabel(formatRelative(lastSyncAt)),
-      30_000,
-    );
+    if (!lastSyncAt) return;
+    const timer = setInterval(() => setTick((tick) => tick + 1), 30_000);
     return () => clearInterval(timer);
   }, [lastSyncAt]);
-  return label;
+  return lastSyncAt ? formatRelative(lastSyncAt) : null;
 }
 
 function RefreshButton({

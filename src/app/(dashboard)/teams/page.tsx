@@ -25,7 +25,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useWorkspaceMailboxes } from "@/hooks/useWorkspaceMailboxes";
 import { useConnectMailbox } from "@/hooks/useConnectMailbox";
-import { isLimitReachedError } from "@/lib/errors";
+import { BillingErrorMessage, LimitReachedHint } from "@/components/BillingNotice";
 
 function formatRelativeTime(dateString: string): string {
   const then = new Date(dateString).getTime();
@@ -45,10 +45,6 @@ function formatRelativeTime(dateString: string): string {
   return `${Math.floor(days / 365)}y ago`;
 }
 
-function formatLimitReached(body: { feature?: string; limit?: number; current?: number }): string {
-  return `You've used ${body.current ?? "all"} of ${body.limit ?? "your"} ${body.feature ?? "teams"}.`;
-}
-
 export default function TeamsPage() {
   const router = useRouter();
   const { activeWorkspace } = useWorkspace();
@@ -64,7 +60,7 @@ export default function TeamsPage() {
   const [name, setName] = useState("");
   const [slaEnabled, setSlaEnabled] = useState(true);
   const [slaMinutes, setSlaMinutes] = useState(120);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleCreate(submitEvent: FormEvent) {
@@ -74,7 +70,7 @@ export default function TeamsPage() {
       setError("Team name is required.");
       return;
     }
-    setError("");
+    setError(null);
     setIsSubmitting(true);
     try {
       await createTeam({
@@ -95,11 +91,7 @@ export default function TeamsPage() {
       setDialogOpen(false);
       refetchEntitlements();
     } catch (caught) {
-      if (isLimitReachedError(caught)) {
-        setError(formatLimitReached(caught.body));
-      } else {
-        setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
-      }
+      setError(caught ?? "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -111,7 +103,7 @@ export default function TeamsPage() {
       setName("");
       setSlaEnabled(true);
       setSlaMinutes(120);
-      setError("");
+      setError(null);
     }
   }
 
@@ -170,13 +162,9 @@ export default function TeamsPage() {
         )}
       </div>
 
-      {canManageWorkspace && !teamLimitAvailable && (
-        <p className="text-sm text-muted-foreground">
-          You&rsquo;ve reached your plan&rsquo;s team limit. Available on higher plan.
-        </p>
-      )}
-
-      {connectError && <p className="text-sm text-destructive">{connectError}</p>}
+      {canManageWorkspace && <LimitReachedHint feature="team_limit" />}
+      <LimitReachedHint feature="mailbox_limit" />
+      <BillingErrorMessage error={connectError} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {teams.map((team) => {
@@ -296,7 +284,7 @@ interface TeamFormFieldsProps {
   setSlaEnabled: (value: boolean) => void;
   slaMinutes: number;
   setSlaMinutes: (value: number) => void;
-  error: string;
+  error: unknown;
   isSubmitting: boolean;
 }
 
@@ -402,9 +390,7 @@ function TeamFormBody(props: TeamFormFieldsProps) {
           </div>
         )}
       </div>
-      {props.error && (
-        <p className="text-sm text-destructive" role="alert">{props.error}</p>
-      )}
+      <BillingErrorMessage error={props.error} />
     </>
   );
 }

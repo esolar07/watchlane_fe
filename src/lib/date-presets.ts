@@ -3,14 +3,21 @@ export type DatePreset = "today" | "7d" | "30d" | "90d";
 export interface DatePresetOption {
   value: DatePreset;
   label: string;
+  /** Days of history the preset reaches back. */
+  requiredDays: number;
 }
 
 export const datePresetOptions: DatePresetOption[] = [
-  { value: "today", label: "Today" },
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "90d", label: "90 days" },
+  { value: "today", label: "Today", requiredDays: 1 },
+  { value: "7d", label: "7 days", requiredDays: 7 },
+  { value: "30d", label: "30 days", requiredDays: 30 },
+  { value: "90d", label: "90 days", requiredDays: 90 },
 ];
+
+/** historyDays null = unlimited. Earliest selectable date is now - historyDays. */
+export function isPresetWithinHistory(option: DatePresetOption, historyDays: number | null): boolean {
+  return historyDays === null || option.requiredDays <= historyDays;
+}
 
 export interface DateRange {
   startDate: string;

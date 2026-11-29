@@ -18,6 +18,7 @@ import { getEmailAccounts, getTeam } from "@/services/api";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useConnectMailbox } from "@/hooks/useConnectMailbox";
 import { MailboxInvitePanel } from "@/components/MailboxInvitePanel";
+import { BillingErrorMessage, LimitReachedHint } from "@/components/BillingNotice";
 import type { EmailAccount } from "@/types/email-account";
 import type { TeamRole } from "@/types/team";
 
@@ -69,7 +70,8 @@ export default function TeamEmailAccountsPage() {
         }
       />
 
-      {connectError && <p className="text-sm text-destructive">{connectError}</p>}
+      <LimitReachedHint feature="mailbox_limit" />
+      <BillingErrorMessage error={connectError} />
 
       {canManageInvites && <MailboxInvitePanel teamId={teamId} />}
 
@@ -78,7 +80,7 @@ export default function TeamEmailAccountsPage() {
       ) : loadError ? (
         <ErrorCard message={loadError} />
       ) : accounts.length === 0 ? (
-        <EmptyState canConnect={canConnect} />
+        <EmptyState />
       ) : (
         <Card>
           <CardContent className="px-0">
@@ -158,7 +160,7 @@ function useTeamRole(teamId: string): TeamRole | null {
   return role;
 }
 
-function EmptyState({ canConnect }: { canConnect: boolean }) {
+function EmptyState() {
   return (
     <Card>
       <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
@@ -167,9 +169,7 @@ function EmptyState({ canConnect }: { canConnect: boolean }) {
         </div>
         <h3 className="text-sm font-medium">No mailbox connected</h3>
         <p className="text-sm text-muted-foreground">
-          {canConnect
-            ? "Connect an Outlook mailbox to start tracking coverage."
-            : "Upgrade your plan to connect more mailboxes."}
+          Connect an Outlook mailbox to start tracking coverage.
         </p>
       </CardContent>
     </Card>
