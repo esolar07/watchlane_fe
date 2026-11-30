@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import Link from "next/link";
 import { Shield, Clock, AlertTriangle, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,20 +41,13 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen bg-background">
       {/* ── Left side: Value + Trust ── */}
-      <div className="hidden md:flex md:w-2/5 lg:w-1/2 bg-primary text-primary-foreground">
+      <div className="hidden md:flex md:w-2/5 lg:w-1/2 bg-brand text-brand-foreground">
         <div className="flex flex-col justify-between w-full px-10 lg:px-12 xl:px-20 py-16">
           {/* Top content */}
           <div>
-            <Image
-              src="/logo.svg"
-              alt="WatchLane"
-              width={160}
-              height={40}
-              className="mb-10 brightness-0 invert"
-              priority
-            />
+            <Logo tone="on-dark" height={36} priority className="mb-10" />
 
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-primary-foreground/60 mb-6">
+            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-brand-foreground/60 mb-6">
               Email SLA Monitoring
             </p>
 
@@ -64,7 +57,7 @@ export default function SignupPage() {
               Start measuring.
             </h1>
 
-            <p className="text-base lg:text-lg text-primary-foreground/70 leading-relaxed max-w-lg mb-12">
+            <p className="text-base lg:text-lg text-brand-foreground/70 leading-relaxed max-w-lg mb-12">
               Watchlane tracks response times, surfaces SLA breaches, and shows
               exactly who owns every email thread — in real time.
             </p>
@@ -72,13 +65,13 @@ export default function SignupPage() {
             {/* Value bullets */}
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-foreground/20">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-foreground/20">
                   <Clock className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-medium">Live SLA countdowns</span>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-foreground/20">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-foreground/20">
                   <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-medium">
@@ -86,7 +79,7 @@ export default function SignupPage() {
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-foreground/20">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-foreground/20">
                   <BarChart3 className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-medium">
@@ -97,7 +90,7 @@ export default function SignupPage() {
           </div>
 
           {/* Bottom trust signal */}
-          <div className="flex items-center gap-2 text-xs text-primary-foreground/50">
+          <div className="flex items-center gap-2 text-xs text-brand-foreground/50">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Secure Microsoft authentication. No passwords stored.</span>
           </div>
@@ -109,13 +102,7 @@ export default function SignupPage() {
         <div className="w-full max-w-sm">
           {/* Mobile logo */}
           <div className="mb-10 md:hidden">
-            <Image
-              src="/logo.svg"
-              alt="WatchLane"
-              width={140}
-              height={36}
-              priority
-            />
+            <Logo height={32} priority />
           </div>
 
           {/* Mobile value proposition — visible below md */}

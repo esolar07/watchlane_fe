@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,14 +61,9 @@ function LoginContent() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="mb-8 text-center">
-          <Image
-            src="/logo.svg"
-            alt="WatchLane"
-            width={300}
-            height={300}
-            className="mx-auto mb-4 rounded-xl"
-            priority
-          />
+          <div className="mb-4 flex justify-center">
+            <Logo height={44} priority />
+          </div>
         </div>
 
         <Card className="shadow-lg">

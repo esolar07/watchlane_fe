@@ -5,6 +5,7 @@ import {
   UpdateTeamPayload,
 } from "@/types/team";
 import {
+  CoverageMetrics,
   DashboardSummary,
   AggregateDashboard,
   OperationalDashboard,
@@ -167,6 +168,13 @@ export function getAggregateDashboard(params: {
 }): Promise<AggregateDashboard> {
   const query = new URLSearchParams(params).toString();
   return apiRequest<AggregateDashboard>(`/api/dashboard/aggregate?${query}`);
+}
+
+/** Per-team compliance and thread counts for a period. Covers every team the user belongs to. */
+export async function getCoverageMetrics(params: { startDate: string; endDate: string }): Promise<CoverageMetrics[]> {
+  const query = new URLSearchParams(params).toString();
+  const body = await apiRequest<CoverageMetrics[] | CoverageMetrics>(`/api/dashboard/coverage?${query}`);
+  return Array.isArray(body) ? body : [body];
 }
 
 export function getTeamDashboard(params: {

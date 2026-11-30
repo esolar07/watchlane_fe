@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import { Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -132,14 +132,9 @@ export default function InvitePage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <Image
-            src="/logo.svg"
-            alt="WatchLane"
-            width={300}
-            height={300}
-            className="mx-auto mb-4 rounded-xl"
-            priority
-          />
+          <div className="mb-4 flex justify-center">
+            <Logo height={44} priority />
+          </div>
         </div>
 
         <Suspense

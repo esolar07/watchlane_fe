@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { Logo, LogoMark } from "@/components/Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -90,23 +90,9 @@ export function Sidebar({
         <div className="flex h-16 items-center justify-between px-4 mt-4">
           <div className="flex items-center">
             {!collapsed || mobileOpen ? (
-              <Image
-                src="/logo.svg"
-                alt="WatchLane"
-                width={140}
-                height={140}
-                className="shrink-0 dark:brightness-0 dark:invert"
-                priority
-              />
+              <Logo height={28} priority />
             ) : (
-              <Image
-                src="/logo-icon.svg"
-                alt="WatchLane"
-                width={28}
-                height={28}
-                className="shrink-0 dark:brightness-0 dark:invert"
-                priority
-              />
+              <LogoMark size={32} priority />
             )}
           </div>
           <Button

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import { CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -16,14 +16,9 @@ export default function MailboxConnectSuccessPage() {
 function BrandHeader() {
   return (
     <div className="mb-8 text-center">
-      <Image
-        src="/logo.svg"
-        alt="WatchLane"
-        width={300}
-        height={300}
-        className="mx-auto mb-4 rounded-xl"
-        priority
-      />
+      <div className="mb-4 flex justify-center">
+        <Logo height={44} priority />
+      </div>
     </div>
   );
 }

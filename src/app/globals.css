@@ -38,6 +38,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-surface-nested: var(--surface-nested);
   --color-border-strong: var(--border-strong);
   --color-subtle-foreground: var(--subtle-foreground);
@@ -69,6 +71,10 @@
 
   --primary: oklch(0.5 0.18 264);               /* accent (indigo) */
   --primary-foreground: oklch(0.99 0 0);
+
+  /* Brand panels (e.g. signup hero): same deep indigo in both themes, never lightened for dark mode. */
+  --brand: oklch(0.5 0.18 264);
+  --brand-foreground: oklch(0.99 0 0);
 
   --secondary: oklch(0.985 0.004 250);          /* nested surface */
   --secondary-foreground: oklch(0.22 0.015 250);
