@@ -2,16 +2,11 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Logo } from "@/components/Logo";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { AuthLayout, MicrosoftLogo } from "@/components/auth/AuthLayout";
+import { ProductPreview } from "@/components/auth/ProductPreview";
 import { useAuth } from "@/components/AuthProvider";
 import { getAuthUrls } from "@/services/api";
 
@@ -56,79 +51,50 @@ function LoginContent() {
     }
   }
 
+  const message = error || oauthError;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="mb-8 text-center">
-          <div className="mb-4 flex justify-center">
-            <Logo height={44} priority />
-          </div>
+    <AuthLayout
+      headline="Never miss a customer email again."
+      description="Real-time inbox SLA visibility for customer-facing teams."
+      showcase={<ProductPreview />}
+    >
+      <h2 className="mb-2 text-2xl font-bold tracking-tight">Welcome back</h2>
+      <p className="mb-8 text-sm text-muted-foreground">Sign in with your Outlook account to continue</p>
+
+      {message && (
+        <div role="alert" aria-live="assertive" className="mb-6 flex items-start gap-2 break-words rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {message}
         </div>
+      )}
 
-        <Card className="shadow-lg">
-          <CardHeader className="space-y-1 pb-4">
-            <CardTitle className="text-xl">Welcome back</CardTitle>
-            <CardDescription>
-              Sign in with your Outlook account to continue
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {(error || oauthError) && (
-                <div role="alert" className="break-words rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                  {error || oauthError}
-                </div>
-              )}
+      {isAuthenticated && oauthError && (
+        <Button asChild variant="outline" className="mb-3 w-full">
+          <Link href="/teams">Back to teams</Link>
+        </Button>
+      )}
 
-              {isAuthenticated && oauthError && (
-                <Button asChild variant="outline" className="w-full">
-                  <Link href="/teams">Back to teams</Link>
-                </Button>
-              )}
+      <Button className="h-11 w-full text-sm font-medium" disabled={isLoading} onClick={handleOutlookSignIn}>
+        {isLoading ? (
+          <span className="flex items-center gap-2">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Redirecting...
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            <MicrosoftLogo />
+            Sign in with Outlook
+          </span>
+        )}
+      </Button>
 
-              <Button
-                className="w-full"
-                disabled={isLoading}
-                onClick={handleOutlookSignIn}
-              >
-                {isLoading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Redirecting...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 23 23"
-                      fill="none"
-                    >
-                      <path d="M1 1h10v10H1z" fill="#F25022" />
-                      <path d="M12 1h10v10H12z" fill="#7FBA00" />
-                      <path d="M1 12h10v10H1z" fill="#00A4EF" />
-                      <path d="M12 12h10v10H12z" fill="#FFB900" />
-                    </svg>
-                    Sign in with Outlook
-                  </span>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/signup"
-            className="font-medium text-foreground hover:underline"
-          >
-            Create one
-          </Link>
-        </p>
+      <div className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <Link href="/signup" className="font-medium text-primary underline-offset-2 hover:underline">
+          Create one
+        </Link>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

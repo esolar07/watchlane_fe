@@ -72,9 +72,11 @@
   --primary: oklch(0.5 0.18 264);               /* accent (indigo) */
   --primary-foreground: oklch(0.99 0 0);
 
-  /* Brand panels (e.g. signup hero): same deep indigo in both themes, never lightened for dark mode. */
-  --brand: oklch(0.5 0.18 264);
-  --brand-foreground: oklch(0.99 0 0);
+  /* Brand panel (signup hero), light: sidebar base, accent glows, hairline border. */
+  --brand: oklch(0.985 0.004 250);              /* = light sidebar */
+  --brand-foreground: oklch(0.22 0.015 250);
+  --brand-glow: oklch(0.5 0.18 264 / 0.14);     /* light accent (indigo) at 14% */
+  --brand-border: oklch(0.91 0.006 250);
 
   --secondary: oklch(0.985 0.004 250);          /* nested surface */
   --secondary-foreground: oklch(0.22 0.015 250);
@@ -158,6 +160,12 @@
   --chart-4: oklch(0.66 0.21 25);
   --chart-5: oklch(0.7 0.13 230);
 
+  /* Brand panel, dark (only if a page using it isn't forced light). */
+  --brand: oklch(0.16 0.012 250);
+  --brand-foreground: oklch(0.99 0 0);
+  --brand-glow: oklch(0.66 0.16 264 / 0.14);
+  --brand-border: oklch(1 0 0 / 0.08);
+
   --sidebar: oklch(0.16 0.012 250);
   --sidebar-foreground: oklch(0.96 0.005 250);
   --sidebar-primary: oklch(0.66 0.16 264);
@@ -168,6 +176,15 @@
   --sidebar-ring: oklch(0.66 0.16 264);
 }
 
+
+/* Signup hero: dark base, indigo glows top-left and bottom-right, hairline right border. */
+@utility brand-panel {
+  background-color: var(--brand);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 0% 0%, var(--brand-glow), transparent),
+    radial-gradient(ellipse 70% 55% at 100% 100%, var(--brand-glow), transparent);
+  border-right: 1px solid var(--brand-border);
+}
 
 @layer base {
   * {
