@@ -80,7 +80,7 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300",
+          "fixed top-[var(--trial-bar-h,0px)] bottom-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300",
           "max-md:-translate-x-full max-md:w-[260px]",
           mobileOpen && "max-md:translate-x-0",
           "md:z-30",

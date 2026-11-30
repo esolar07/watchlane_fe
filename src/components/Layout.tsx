@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback, type ReactNode } from "react";
+import { useState, useCallback, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/Sidebar";
 import { TopNav } from "@/components/TopNav";
+import { TRIAL_BAR_HEIGHT, TrialBanner, useTrialBar } from "@/components/TrialBanner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -31,13 +32,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const title = getPageTitle(pathname);
+  const trialBar = useTrialBar();
+  const shellStyle = { "--trial-bar-h": trialBar.visible ? TRIAL_BAR_HEIGHT : "0px" } as CSSProperties;
 
   const handleMobileClose = useCallback(() => setMobileOpen(false), []);
   const handleMobileOpen = useCallback(() => setMobileOpen(true), []);
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background" style={shellStyle}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-lg"
@@ -45,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           Skip to content
         </a>
 
+        {trialBar.visible && <TrialBanner daysLeft={trialBar.daysLeft} onDismiss={trialBar.dismiss} />}
         <Sidebar
           collapsed={collapsed}
           onToggle={() => setCollapsed(!collapsed)}
@@ -60,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           className={cn(
-            "pt-16 transition-all duration-300",
+            "pt-[calc(4rem+var(--trial-bar-h,0px))] transition-all duration-300",
             "pl-0 md:pl-[240px]",
             collapsed && "md:pl-[68px]",
           )}

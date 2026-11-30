@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Clock, X } from "lucide-react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
 import { TRIAL_URGENT_DAYS, trialDaysLeftLabel } from "@/lib/trial";
 import { cn } from "@/lib/utils";
 
 const DISMISS_KEY = "watchlane:trial-banner-dismissed";
+
+/** Height of the bar; the app shell offsets the sidebar, top nav and content by this. */
+export const TRIAL_BAR_HEIGHT = "2.75rem";
 
 function readDismissed(): boolean {
   try {
@@ -20,44 +25,49 @@ function writeDismissed(): void {
   try {
     window.sessionStorage.setItem(DISMISS_KEY, "1");
   } catch {
-    // Storage blocked: the banner just stays hidden until reload.
+    // Storage blocked: the bar stays hidden until reload.
   }
 }
 
-/** "Free trial: N days left · Upgrade". Dismissible per browser session; louder in the last days. */
-export function TrialBanner({ daysLeft }: { daysLeft: number }) {
+/** Whether the trial bar shows (on trial, not dismissed this session) and how many days are left. */
+export function useTrialBar() {
+  const status = useBillingStatus();
   const [dismissed, setDismissed] = useState(readDismissed);
-  if (dismissed) return null;
-  const urgent = daysLeft <= TRIAL_URGENT_DAYS;
-
+  const daysLeft = status.kind === "trial" ? status.daysLeft : null;
   function dismiss() {
     writeDismissed();
     setDismissed(true);
   }
+  return { visible: daysLeft !== null && !dismissed, daysLeft: daysLeft ?? 0, dismiss };
+}
 
+/** Full-width bar above the app: "Free trial · N days left [Choose a plan]". Louder in the last days. */
+export function TrialBanner({ daysLeft, onDismiss }: { daysLeft: number; onDismiss: () => void }) {
+  const urgent = daysLeft <= TRIAL_URGENT_DAYS;
   return (
     <div
       role="status"
+      style={{ height: TRIAL_BAR_HEIGHT }}
       className={cn(
-        "mb-6 flex items-center gap-2 rounded-md border px-4 py-2 text-sm",
+        "fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-3 border-b px-10 text-sm",
         urgent
-          ? "border-amber-400 bg-amber-100 font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
-          : "bg-muted/40 text-muted-foreground",
+          ? "border-amber-500/40 bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+          : "border-primary/20 bg-primary/10 text-foreground backdrop-blur-sm",
       )}
     >
-      <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="flex-1">
-        Free trial: {trialDaysLeftLabel(daysLeft)}
-        {" · "}
-        <Link href="/pricing" className="font-medium text-primary underline-offset-4 hover:underline">
-          Upgrade
-        </Link>
+      <span className="truncate">
+        <span className="font-medium">Free trial</span>
+        <span className="mx-1.5 opacity-60" aria-hidden="true">·</span>
+        <span className="font-mono font-semibold">{trialDaysLeftLabel(daysLeft)}</span>
       </span>
+      <Button asChild size="sm" className="h-7 shrink-0 px-3 text-xs font-semibold">
+        <Link href="/pricing">Choose a plan</Link>
+      </Button>
       <button
         type="button"
-        onClick={dismiss}
-        aria-label="Dismiss trial banner"
-        className="rounded p-1 opacity-70 hover:bg-foreground/10 hover:opacity-100"
+        onClick={onDismiss}
+        aria-label="Hide trial banner for this session"
+        className="absolute right-3 rounded p-1 opacity-60 hover:bg-foreground/10 hover:opacity-100"
       >
         <X className="h-3.5 w-3.5" />
       </button>

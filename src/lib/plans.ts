@@ -22,10 +22,13 @@ interface PlanCopy {
   extras: string[];
   /** Enterprise limits are contractual, so its card doesn't list the raw limits. */
   hideLimits?: boolean;
+  /** Card ribbon, e.g. "Most popular"; the card is also visually emphasized. */
+  badge?: string;
 }
 
 const PLAN_COPY: Record<string, PlanCopy> = {
   starter: { extras: ["Core SLA monitoring"] },
+  pro: { extras: [], badge: "Most popular" },
   enterprise: {
     extras: ["Custom commercial agreement", "Unlimited workspaces and mailboxes, subject to contract"],
     hideLimits: true,
@@ -42,6 +45,17 @@ export function formatPlanPrice(monthlyPriceCents: number | null): string {
   if (monthlyPriceCents === null) return "Custom pricing";
   const dollars = monthlyPriceCents / 100;
   return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}/month`;
+}
+
+/** Large price + small suffix for cards: { amount: "$24", suffix: "/ month" } or { amount: "Custom" }. */
+export function planPriceParts(monthlyPriceCents: number | null): { amount: string; suffix: string | null } {
+  if (monthlyPriceCents === null) return { amount: "Custom", suffix: null };
+  const dollars = monthlyPriceCents / 100;
+  return { amount: `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`, suffix: "/ month" };
+}
+
+export function planBadge(slug: string): string | undefined {
+  return PLAN_COPY[slug]?.badge;
 }
 
 export function findPlan(plans: Plan[], slug: string | undefined): Plan | undefined {

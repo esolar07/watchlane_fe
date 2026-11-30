@@ -14,7 +14,11 @@ import {
   RefreshCw,
   ShieldAlert,
   Timer,
+  Users,
 } from "lucide-react";
+import { BillingErrorMessage } from "@/components/BillingNotice";
+import { useConnectMailbox } from "@/hooks/useConnectMailbox";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import {
   Card,
   CardContent,
@@ -65,7 +69,7 @@ export default function DashboardPage() {
       ) : teams.length === 0 ? (
         <EmptyOrgsState />
       ) : workspaceHasNoMailboxes(mailboxCounts) ? (
-        <NoMailboxState />
+        <NoMailboxState teams={teams} />
       ) : aggregate.error ? (
         <ErrorBanner message={aggregate.error} />
       ) : aggregate.data ? (
@@ -94,12 +98,14 @@ function DashboardHeader({
   onRefresh,
   isRefreshing,
 }: DashboardHeaderProps) {
+  const { activeWorkspace } = useWorkspace();
   return (
     <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-4 bg-background/95 px-1 pb-4 pt-1 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
-          Snapshot across all teams.
+          SLA performance across{" "}
+          <span className="font-medium text-foreground">{activeWorkspace?.name ?? "all teams"}</span>
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -143,15 +149,77 @@ function EmptyOrgsState() {
   );
 }
 
-function NoMailboxState() {
+/** Static stand-ins for the KPI row, so a new workspace can see where its numbers will appear. */
+function PlaceholderKpis() {
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-        <Mail className="h-6 w-6 text-muted-foreground" />
-        <h3 className="text-sm font-medium">Connect a mailbox to start monitoring</h3>
-        <Button asChild size="sm"><Link href="/teams">Connect mailbox</Link></Button>
-      </CardContent>
-    </Card>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+      {[0, 1, 2, 3].map((index) => (
+        <div key={index} className="space-y-4 rounded-xl border bg-card/40 p-6">
+          <div className="h-2.5 w-1/2 rounded-full bg-muted" />
+          <div className="h-8 w-1/3 rounded-md bg-muted" />
+          <div className="h-2 w-2/3 rounded-full bg-muted/70" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MicrosoftLogo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 23 23" aria-hidden="true">
+      <path d="M1 1h10v10H1z" fill="#F25022" />
+      <path d="M12 1h10v10H12z" fill="#7FBA00" />
+      <path d="M1 12h10v10H1z" fill="#00A4EF" />
+      <path d="M12 12h10v10H12z" fill="#FFB900" />
+    </svg>
+  );
+}
+
+/**
+ * First-run state. With one team, "Continue with Microsoft" connects straight into it and
+ * "Invite team" opens that team's mailbox invites; with several, both go to the teams list.
+ */
+function NoMailboxState({ teams }: { teams: { id: string }[] }) {
+  const { connectingTeamId, connectError, connectMailbox } = useConnectMailbox();
+  const onlyTeamId = teams.length === 1 ? teams[0].id : null;
+  return (
+    <div className="space-y-6">
+      <PlaceholderKpis />
+      <Card className="rounded-xl">
+        <CardContent className="flex flex-col items-center gap-5 px-6 py-20 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
+            <Mail className="h-6 w-6 text-primary" aria-hidden="true" />
+          </div>
+          <div className="max-w-md space-y-2">
+            <h2 className="text-lg font-semibold">Connect a mailbox to start tracking</h2>
+            <p className="text-muted-foreground">
+              Watchlane reads your team&apos;s Outlook inboxes to measure response times and surface SLA
+              breaches. Connect your own mailbox, or invite teammates to connect theirs.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {onlyTeamId ? (
+              <Button onClick={() => connectMailbox(onlyTeamId)} disabled={connectingTeamId !== null}>
+                <MicrosoftLogo />
+                {connectingTeamId ? "Redirecting…" : "Continue with Microsoft"}
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link href="/teams"><MicrosoftLogo />Continue with Microsoft</Link>
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link href={onlyTeamId ? `/teams/${onlyTeamId}/email-accounts` : "/teams"}>
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Invite team
+              </Link>
+            </Button>
+          </div>
+          <BillingErrorMessage error={connectError} />
+          <p className="text-xs text-muted-foreground">Read-only access · Watchlane never sends or changes email</p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

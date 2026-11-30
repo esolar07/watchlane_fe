@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlanCards } from "@/components/PlanCards";
+import { PlanPicker } from "@/components/PlanCards";
 import { usePlans } from "@/hooks/usePlans";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useBillingStatus } from "@/hooks/useBillingStatus";
@@ -13,10 +13,14 @@ import type { Plan } from "@/types/plan";
 const COMPARISON_KEYS = [...LIMIT_FEATURE_ORDER, ...BOOLEAN_FEATURE_ORDER];
 
 function trialNote(status: BillingStatus): string {
-  if (status.kind === "trial") return `You're on the ${TRIAL_LENGTH_DAYS}-day free trial of Starter until ${formatTrialDate(status.endsAt)}.`;
+  if (status.kind === "trial") {
+    const days = status.daysLeft === 1 ? "1 day" : `${status.daysLeft} days`;
+    return `You have ${days} left in your free trial (ends ${formatTrialDate(status.endsAt)}). Your plan starts once it's activated.`;
+  }
   if (status.kind === "trial_expired") return `Your ${TRIAL_LENGTH_DAYS}-day free trial has ended. Your data is safe; choose a plan to keep using Watchlane.`;
-  if (status.kind === "paid") return "";
-  return `${TRIAL_LENGTH_DAYS}-day free trial included.`;
+  if (status.kind === "paid") return "Change plans any time. The Watchlane team will switch you over.";
+  if (status.kind === "no_plan") return "Choose a plan to activate Watchlane.";
+  return "";
 }
 
 export default function PricingPage() {
@@ -26,14 +30,7 @@ export default function PricingPage() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Plans</h1>
-        <p className="text-sm text-muted-foreground">
-          Billed monthly. Plans are activated by the Watchlane team.
-        </p>
-        {note && <p className="text-sm font-medium">{note}</p>}
-      </div>
-      <PlanCards />
+      <PlanPicker title="Choose your plan" subtitle={note} />
       {!isLoading && !error && <ComparisonTable plans={plans} currentSlug={entitlements?.plan?.slug} />}
     </div>
   );

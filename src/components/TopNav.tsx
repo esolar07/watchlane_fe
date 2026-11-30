@@ -34,7 +34,7 @@ export function TopNav({ title, sidebarCollapsed, onMobileMenuOpen }: TopNavProp
   return (
     <header
       className={cn(
-        "fixed top-0 right-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-sm transition-all duration-300 md:px-6",
+        "fixed top-[var(--trial-bar-h,0px)] right-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-sm transition-all duration-300 md:px-6",
         "left-0 md:left-[240px]",
         sidebarCollapsed && "md:left-[68px]",
       )}

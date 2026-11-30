@@ -6,8 +6,7 @@ import { ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ACTIVATE_MESSAGE, TRIAL_ENDED_TITLE, UpgradeLink } from "@/components/BillingNotice";
-import { PlanCards } from "@/components/PlanCards";
-import { TrialBanner } from "@/components/TrialBanner";
+import { PlanPicker } from "@/components/PlanCards";
 import { useAuth } from "@/components/AuthProvider";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useBillingStatus } from "@/hooks/useBillingStatus";
@@ -25,21 +24,22 @@ function UpgradeScreen({ status }: { status: BillingStatus }) {
   const { logout } = useAuth();
   const title = status.kind === "trial_expired" ? TRIAL_ENDED_TITLE : ACTIVATE_MESSAGE.replace(/\.$/, "");
   return (
-    <div className="mx-auto max-w-6xl space-y-8 py-6">
-      <div className="mx-auto max-w-2xl space-y-3 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">
-          Choose a plan to keep monitoring your mailboxes. Plans are activated by the Watchlane team.
-        </p>
-        <div className="mx-auto flex max-w-xl items-start gap-2 rounded-md border bg-muted/40 px-4 py-3 text-left text-sm">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <span>
-            Your data is safe. Your workspace, teams, rules and mailbox connections are kept while you choose a plan.
-          </span>
-        </div>
-      </div>
-      <PlanCards />
-      <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+    <div>
+      <PlanPicker
+        title={title}
+        subtitle={
+          <div className="space-y-4">
+            <p>Choose a plan to keep monitoring your mailboxes.</p>
+            <div className="mx-auto flex max-w-xl items-start gap-2 rounded-md border bg-muted/40 px-4 py-3 text-left text-sm text-foreground">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Your data is safe. Your workspace, teams, rules and mailbox connections are kept while you choose a plan.
+              </span>
+            </div>
+          </div>
+        }
+      />
+      <div className="flex flex-wrap items-center justify-center gap-2 pb-6 text-sm">
         <Button asChild variant="ghost" size="sm"><Link href="/settings">Settings</Link></Button>
         <Button asChild variant="ghost" size="sm"><Link href="/profile">Profile</Link></Button>
         <Button variant="ghost" size="sm" onClick={logout}>Log out</Button>
@@ -65,7 +65,6 @@ export function PlanGate({ children }: { children: ReactNode }) {
   const isLegacy = entitlements?.plan?.slug === LEGACY_PLAN_SLUG;
   return (
     <>
-      {status.kind === "trial" && <TrialBanner daysLeft={status.daysLeft} />}
       {isLegacy && pathname === "/dashboard" && (
         <LegacyPlanBanner planName={entitlements.plan?.name ?? "Free (legacy)"} />
       )}
