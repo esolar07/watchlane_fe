@@ -7,7 +7,7 @@ import { BillingActionButton } from "@/components/BillingNotice";
 import { usePlans } from "@/hooks/usePlans";
 import { useBillingStatus } from "@/hooks/useBillingStatus";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { ENTERPRISE_PLAN_SLUG, planBadge, planFeatureLines, planPriceParts } from "@/lib/plans";
+import { ENTERPRISE_PLAN_SLUG, planBadge, planFeatureLines, planPriceParts, visiblePlans } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import type { BillingIntent } from "@/lib/billing-action";
 import type { Plan } from "@/types/plan";
@@ -38,6 +38,7 @@ function PlanCards() {
   const { entitlements } = useEntitlements();
   const status = useBillingStatus();
   const currentSlug = entitlements?.plan?.slug;
+  const shown = visiblePlans(plans, currentSlug);
 
   if (isLoading) {
     return (
@@ -49,8 +50,8 @@ function PlanCards() {
   if (error) return <p role="alert" className="text-center text-sm text-destructive">{error}</p>;
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-      {plans.map((plan) => (
+    <div className={cn("grid gap-5 md:grid-cols-2", shown.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
+      {shown.map((plan) => (
         <PlanCard
           key={plan.id}
           plan={plan}

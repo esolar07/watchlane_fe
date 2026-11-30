@@ -5,6 +5,14 @@ import type { BooleanFeatureKey, FeatureKey, LimitFeatureKey } from "@/types/ent
 export const LEGACY_PLAN_SLUG = "legacy_free";
 export const ENTERPRISE_PLAN_SLUG = "enterprise";
 
+/** Plans the API returns but the plan picker doesn't offer. */
+const HIDDEN_PLAN_SLUGS = new Set([ENTERPRISE_PLAN_SLUG]);
+
+/** Plans to show as cards. A hidden plan still shows if it's the workspace's current plan. */
+export function visiblePlans(plans: Plan[], currentSlug?: string): Plan[] {
+  return plans.filter((plan) => !HIDDEN_PLAN_SLUGS.has(plan.slug) || plan.slug === currentSlug);
+}
+
 export const LIMIT_FEATURE_ORDER: LimitFeatureKey[] = [
   "workspace_limit",
   "mailbox_limit",
