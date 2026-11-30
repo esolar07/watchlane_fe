@@ -31,6 +31,8 @@ export interface Entitlements {
   workspace: { id: string; name: string };
   /** null = billing required: every limit is 0 and every boolean false. */
   plan: { slug: string; name: string } | null;
+  /** Workspace owner's trial end (ISO). null for paid plans. */
+  trialEndsAt: string | null;
   features: EntitlementFeatures;
   usage: EntitlementsUsage;
 }

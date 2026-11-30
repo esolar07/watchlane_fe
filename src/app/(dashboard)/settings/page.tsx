@@ -9,7 +9,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LimitBadge } from "@/components/LimitBadge";
-import { ACTIVATE_MESSAGE, BillingActionButton, UpgradeLink } from "@/components/BillingNotice";
+import { ACTIVATE_MESSAGE, TRIAL_ENDED_TITLE, BillingActionButton, UpgradeLink } from "@/components/BillingNotice";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
+import { formatTrialDate, type BillingStatus } from "@/lib/trial";
 import { usePlans } from "@/hooks/usePlans";
 import { LEGACY_PLAN_SLUG, findPlan, formatPlanPrice } from "@/lib/plans";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -88,6 +90,7 @@ export default function SettingsPage() {
 type PlanIdentity = { slug: string; name: string } | null;
 
 function PlanCard({ plan }: { plan: PlanIdentity }) {
+  const status = useBillingStatus();
   return (
     <Card>
       <CardHeader>
@@ -95,31 +98,43 @@ function PlanCard({ plan }: { plan: PlanIdentity }) {
         <CardDescription>The plan that applies to this workspace.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {plan ? <ActivePlanSummary plan={plan} /> : <NoPlanSummary />}
+        {plan && status.kind !== "trial_expired" ? (
+          <ActivePlanSummary plan={plan} status={status} />
+        ) : (
+          <NoPlanSummary trialEnded={status.kind === "trial_expired"} />
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function NoPlanSummary() {
+function NoPlanSummary({ trialEnded }: { trialEnded: boolean }) {
   return (
     <div className="space-y-3">
-      <p className="text-lg font-semibold">No active plan</p>
-      <p className="text-sm text-muted-foreground">{ACTIVATE_MESSAGE} <UpgradeLink /></p>
+      <p className="text-lg font-semibold">{trialEnded ? TRIAL_ENDED_TITLE : "No active plan"}</p>
+      <p className="text-sm text-muted-foreground">
+        {trialEnded ? "Your data is safe. Choose a plan to keep using Watchlane." : ACTIVATE_MESSAGE}{" "}
+        <UpgradeLink label={trialEnded ? "Upgrade" : "View plans"} />
+      </p>
       <div className="max-w-xs"><BillingActionButton intent="activate" /></div>
     </div>
   );
 }
 
-function ActivePlanSummary({ plan }: { plan: NonNullable<PlanIdentity> }) {
+function ActivePlanSummary({ plan, status }: { plan: NonNullable<PlanIdentity>; status: BillingStatus }) {
   const { plans } = usePlans();
   const listedPlan = findPlan(plans, plan.slug);
   const isLegacy = plan.slug === LEGACY_PLAN_SLUG;
+  const isTrial = status.kind === "trial";
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-lg font-semibold">{plan.name}</span>
-        {listedPlan && <span className="text-sm text-muted-foreground">{formatPlanPrice(listedPlan.monthlyPriceCents)}</span>}
+        <span className="text-lg font-semibold">{isTrial ? `${plan.name} (free trial)` : plan.name}</span>
+        {isTrial ? (
+          <span className="text-sm text-muted-foreground">Ends {formatTrialDate(status.endsAt)}</span>
+        ) : (
+          listedPlan && <span className="text-sm text-muted-foreground">{formatPlanPrice(listedPlan.monthlyPriceCents)}</span>
+        )}
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <UsageRow label="Mailboxes" feature="mailbox_limit" />
@@ -127,8 +142,10 @@ function ActivePlanSummary({ plan }: { plan: NonNullable<PlanIdentity> }) {
         <UsageRow label="History" feature="history_days" />
       </div>
       <p className="text-sm text-muted-foreground">
-        {isLegacy ? "Your current limits stay in place until you choose a paid plan. " : "Need more room? "}
-        <UpgradeLink label={isLegacy ? "Choose a paid plan" : "Compare plans"} />
+        {isTrial
+          ? "Choose a plan before your trial ends to keep using Watchlane. "
+          : isLegacy ? "Your current limits stay in place until you choose a paid plan. " : "Need more room? "}
+        <UpgradeLink label={isTrial ? "Upgrade" : isLegacy ? "Choose a paid plan" : "Compare plans"} />
       </p>
     </>
   );

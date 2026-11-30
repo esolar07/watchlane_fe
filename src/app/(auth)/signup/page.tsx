@@ -181,6 +181,9 @@ export default function SignupPage() {
           </Button>
 
           <p className="mt-4 text-xs text-muted-foreground">
+            7-day free trial included, starting when you first sign in. No payment details needed.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
             We&apos;ll never post or send emails on your behalf.
           </p>
 

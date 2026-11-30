@@ -1,83 +1,41 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { BillingActionButton } from "@/components/BillingNotice";
+import { PlanCards } from "@/components/PlanCards";
 import { usePlans } from "@/hooks/usePlans";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import {
-  BOOLEAN_FEATURE_ORDER,
-  ENTERPRISE_PLAN_SLUG,
-  LIMIT_FEATURE_ORDER,
-  comparisonCell,
-  comparisonLabel,
-  formatPlanPrice,
-  planFeatureLines,
-} from "@/lib/plans";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
+import { BOOLEAN_FEATURE_ORDER, LIMIT_FEATURE_ORDER, comparisonCell, comparisonLabel } from "@/lib/plans";
+import { TRIAL_LENGTH_DAYS, formatTrialDate, type BillingStatus } from "@/lib/trial";
 import { cn } from "@/lib/utils";
-import type { BillingIntent } from "@/lib/billing-action";
 import type { Plan } from "@/types/plan";
 
 const COMPARISON_KEYS = [...LIMIT_FEATURE_ORDER, ...BOOLEAN_FEATURE_ORDER];
 
+function trialNote(status: BillingStatus): string {
+  if (status.kind === "trial") return `You're on the ${TRIAL_LENGTH_DAYS}-day free trial of Starter until ${formatTrialDate(status.endsAt)}.`;
+  if (status.kind === "trial_expired") return `Your ${TRIAL_LENGTH_DAYS}-day free trial has ended. Your data is safe; choose a plan to keep using Watchlane.`;
+  if (status.kind === "paid") return "";
+  return `${TRIAL_LENGTH_DAYS}-day free trial included.`;
+}
+
 export default function PricingPage() {
   const { plans, isLoading, error } = usePlans();
   const { entitlements } = useEntitlements();
-  const currentSlug = entitlements?.plan?.slug;
-  const intent: BillingIntent = entitlements?.plan ? "upgrade" : "activate";
+  const note = trialNote(useBillingStatus());
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Plans</h1>
         <p className="text-sm text-muted-foreground">
           Billed monthly. Plans are activated by the Watchlane team.
         </p>
+        {note && <p className="text-sm font-medium">{note}</p>}
       </div>
-      {isLoading ? (
-        <div className="flex justify-center py-24">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
-      ) : error ? (
-        <p role="alert" className="text-sm text-destructive">{error}</p>
-      ) : (
-        <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {plans.map((plan) => (
-              <PlanCard key={plan.id} plan={plan} isCurrent={plan.slug === currentSlug} intent={intent} />
-            ))}
-          </div>
-          <ComparisonTable plans={plans} currentSlug={currentSlug} />
-        </>
-      )}
+      <PlanCards />
+      {!isLoading && !error && <ComparisonTable plans={plans} currentSlug={entitlements?.plan?.slug} />}
     </div>
-  );
-}
-
-function PlanCard({ plan, isCurrent, intent }: { plan: Plan; isCurrent: boolean; intent: BillingIntent }) {
-  const isEnterprise = plan.slug === ENTERPRISE_PLAN_SLUG;
-  return (
-    <Card className={cn("flex flex-col", isCurrent && "border-primary ring-1 ring-primary")}>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>{plan.name}</CardTitle>
-          {isCurrent && <Badge>Current plan</Badge>}
-        </div>
-        <p className="text-2xl font-bold">{formatPlanPrice(plan.monthlyPriceCents)}</p>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-6">
-        <ul className="flex-1 space-y-2 text-sm">
-          {planFeatureLines(plan).map((line) => (
-            <li key={line} className="flex items-start gap-2">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-        {!isCurrent && <BillingActionButton intent={isEnterprise ? "sales" : intent} variant={isEnterprise ? "outline" : "default"} />}
-      </CardContent>
-    </Card>
   );
 }
 

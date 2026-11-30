@@ -363,6 +363,7 @@ export async function getEntitlements(): Promise<Entitlements> {
   );
   return {
     ...raw,
+    trialEndsAt: raw.trialEndsAt ?? null,
     usage: {
       workspaces_used: raw.usage?.workspaces_used ?? 0,
       teams_used: raw.usage?.teams_used ?? raw.usage?.orgs_used ?? 0,

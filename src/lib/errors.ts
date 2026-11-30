@@ -1,6 +1,7 @@
 export type ApiErrorCode =
   | "LIMIT_REACHED"
   | "SUBSCRIPTION_REQUIRED"
+  | "TRIAL_EXPIRED"
   | "FEATURE_NOT_AVAILABLE"
   | "VALIDATION_ERROR"
   | "NOT_AUTHORIZED"
@@ -15,6 +16,8 @@ export interface ApiErrorBody {
   limit?: number;
   current?: number;
   plan?: string;
+  /** ISO date, on TRIAL_EXPIRED. */
+  trialEndedAt?: string;
   workspaces?: { id: string; name: string }[];
 }
 
@@ -59,6 +62,10 @@ export function isFeatureUnavailableError(thrown: unknown): thrown is ApiError {
 
 export function isSubscriptionRequiredError(thrown: unknown): thrown is ApiError {
   return thrown instanceof ApiError && thrown.code === "SUBSCRIPTION_REQUIRED";
+}
+
+export function isTrialExpiredError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.code === "TRIAL_EXPIRED";
 }
 
 export function isOnboardingRequiredError(thrown: unknown): thrown is ApiError {
