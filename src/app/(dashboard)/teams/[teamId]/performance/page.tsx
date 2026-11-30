@@ -173,7 +173,7 @@ function PerformanceKpis({ data }: { data: PerformanceDashboard }) {
         helpLink="/help#breach"
         value={data.lateResponses}
         icon={Hourglass}
-        valueClassName={data.lateResponses > 0 ? "text-amber-600" : undefined}
+        valueClassName={data.lateResponses > 0 ? "text-warning" : undefined}
         microcopy={
           data.totalInbound > 0
             ? `(${latePercent(data.lateResponses, data.totalInbound)}%)`
@@ -186,7 +186,7 @@ function PerformanceKpis({ data }: { data: PerformanceDashboard }) {
         helpLink="/help#coverage"
         value={data.unreplied}
         icon={HelpCircle}
-        valueClassName={data.unreplied > 0 ? "text-red-600" : undefined}
+        valueClassName={data.unreplied > 0 ? "text-destructive" : undefined}
       />
     </section>
   );

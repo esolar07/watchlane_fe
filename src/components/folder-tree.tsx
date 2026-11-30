@@ -286,7 +286,7 @@ function FolderRow({
           {folder.isNew && (
             <Badge
               variant="secondary"
-              className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+              className="bg-info/12 text-info"
             >
               <Sparkles className="h-2.5 w-2.5" />
               New

@@ -98,14 +98,3 @@ export function planFeatureLines(plan: Plan): string[] {
     ...booleans.map(humanizeFeatureKey),
   ];
 }
-
-export function comparisonLabel(key: FeatureKey): string {
-  return key === "mailbox_limit" ? "Mailboxes per workspace" : humanizeFeatureKey(key);
-}
-
-export function comparisonCell(plan: Plan, key: FeatureKey): string {
-  const value = readPlanFeature(plan, key);
-  if (value === undefined || value === false) return "—";
-  if (value === true) return "Included";
-  return value === null ? "Unlimited" : String(value);
-}

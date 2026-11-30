@@ -36,7 +36,7 @@ export function NeedsAttentionKpis({ kpis }: { kpis: TeamDashboardKpis }) {
         helpLink="/help#breach"
         value={kpis.overdue}
         icon={ShieldAlert}
-        valueClassName={kpis.overdue > 0 ? "text-red-600" : undefined}
+        valueClassName={kpis.overdue > 0 ? "text-destructive" : undefined}
       />
       <KpiTile
         label="At Risk"
@@ -44,7 +44,7 @@ export function NeedsAttentionKpis({ kpis }: { kpis: TeamDashboardKpis }) {
         helpLink="/help#at-risk"
         value={kpis.atRisk}
         icon={AlertTriangle}
-        valueClassName={kpis.atRisk > 0 ? "text-amber-600" : undefined}
+        valueClassName={kpis.atRisk > 0 ? "text-warning" : undefined}
       />
       <KpiTile
         label="Oldest Gap"
@@ -77,7 +77,7 @@ function KpiTile({
   return (
     <Card className="transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <HelpTooltip
             label={label}
             description={helpText}
@@ -87,7 +87,7 @@ function KpiTile({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent className="pt-0">
-        <p className={cn("text-2xl font-bold", valueClassName)}>{value}</p>
+        <p className={cn("font-mono text-3xl font-semibold tracking-tight tabular-nums", valueClassName)}>{value}</p>
       </CardContent>
     </Card>
   );

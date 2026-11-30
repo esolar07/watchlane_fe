@@ -214,7 +214,7 @@ function RuleRow({
       </td>
       <td className="px-3 py-3">
         {rule.active ? (
-          <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+          <Badge className="bg-success/12 text-success">
             Active
           </Badge>
         ) : (

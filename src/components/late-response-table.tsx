@@ -94,7 +94,7 @@ function LateResponseRow({ thread }: { thread: LateResponseThread }) {
         <span className="ml-1 text-xs text-muted-foreground">response</span>
       </td>
       <td className="px-3 py-3 pr-6 text-right align-top">
-        <span className="font-medium text-amber-700 dark:text-amber-400">
+        <span className="font-medium text-warning">
           {formatMinutes(thread.minutesOverdue)}
         </span>
         <span className="ml-1 text-xs text-muted-foreground">late</span>

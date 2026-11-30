@@ -291,7 +291,7 @@ export default function OrganizationSettingsPage() {
                 <span
                   className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     team.settings.slaEnabled
-                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                      ? "bg-success/12 text-success"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -408,7 +408,7 @@ export default function OrganizationSettingsPage() {
                         {member.mailboxConnected ? (
                           <span
                             title="This member connected their own mailbox"
-                            className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                            className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium text-success"
                           >
                             <Mail className="h-3 w-3" />
                             Own mailbox connected
@@ -466,7 +466,7 @@ export default function OrganizationSettingsPage() {
                 className="shrink-0"
               >
                 {copied ? (
-                  <Check className="h-4 w-4 text-green-500" />
+                  <Check className="h-4 w-4 text-success" />
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}

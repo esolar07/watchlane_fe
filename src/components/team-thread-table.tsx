@@ -26,9 +26,9 @@ const OWNER_PLACEHOLDER = "Unassigned";
 
 const STATUS_BADGE_CLASSES: Record<TeamThreadStatus, string> = {
   Overdue:
-    "bg-red-600 text-white border-transparent shadow-sm hover:bg-red-600/90",
+    "bg-destructive text-white border-transparent shadow-sm hover:bg-destructive/90",
   "At Risk":
-    "bg-amber-500 text-white border-transparent shadow-sm hover:bg-amber-500/90",
+    "bg-warning text-white border-transparent shadow-sm hover:bg-warning/90",
   Open: "bg-muted text-foreground border border-border",
 };
 
@@ -39,8 +39,8 @@ const STATUS_ICONS: Record<TeamThreadStatus, LucideIcon> = {
 };
 
 const STATUS_COUNTDOWN_CLASSES: Record<TeamThreadStatus, string> = {
-  Overdue: "text-red-600",
-  "At Risk": "text-amber-700",
+  Overdue: "text-destructive",
+  "At Risk": "text-warning",
   Open: "text-muted-foreground",
 };
 
@@ -84,8 +84,8 @@ export function TeamThreadTable({ threads }: { threads: TeamDashboardThread[] })
 function EmptyThreadsState() {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
-        <Inbox className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/12">
+        <Inbox className="h-5 w-5 text-success" />
       </div>
       <p className="text-sm font-medium">All caught up.</p>
       <p className="text-xs text-muted-foreground">

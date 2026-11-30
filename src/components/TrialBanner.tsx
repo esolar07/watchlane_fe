@@ -51,7 +51,7 @@ export function TrialBanner({ daysLeft, onDismiss }: { daysLeft: number; onDismi
       className={cn(
         "fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-3 border-b px-10 text-sm",
         urgent
-          ? "border-amber-500/40 bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+          ? "border-warning/40 bg-warning/12 text-foreground"
           : "border-primary/20 bg-primary/10 text-foreground backdrop-blur-sm",
       )}
     >

@@ -80,7 +80,7 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed top-[var(--trial-bar-h,0px)] bottom-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300",
+          "fixed top-[var(--trial-bar-h,0px)] bottom-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300",
           "max-md:-translate-x-full max-md:w-[260px]",
           mobileOpen && "max-md:translate-x-0",
           "md:z-30",
@@ -95,7 +95,7 @@ export function Sidebar({
                 alt="WatchLane"
                 width={140}
                 height={140}
-                className="shrink-0 brightness-0 invert"
+                className="shrink-0 dark:brightness-0 dark:invert"
                 priority
               />
             ) : (
@@ -104,7 +104,7 @@ export function Sidebar({
                 alt="WatchLane"
                 width={28}
                 height={28}
-                className="shrink-0 brightness-0 invert"
+                className="shrink-0 dark:brightness-0 dark:invert"
                 priority
               />
             )}
@@ -163,8 +163,8 @@ export function Sidebar({
               className={cn(
                 "w-full text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
                 collapsed && "px-0",
-                syncState === "success" && "text-emerald-400 hover:text-emerald-400",
-                syncState === "error" && "text-red-400 hover:text-red-400",
+                syncState === "success" && "text-success hover:text-success/80",
+                syncState === "error" && "text-destructive hover:text-destructive/80",
               )}
             >
               {syncState === "syncing" ? (

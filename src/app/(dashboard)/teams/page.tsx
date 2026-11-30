@@ -254,10 +254,10 @@ function StatusDot({ className, label }: { className: string; label: string }) {
 
 function TeamMailboxStatus({ mailboxCount, canConnect, isConnecting, onConnect }: TeamMailboxStatusProps) {
   if (mailboxCount === null) return <StatusDot className="bg-muted-foreground/40" label="Mailbox status unavailable" />;
-  if (mailboxCount > 0) return <StatusDot className="bg-green-500" label={formatMailboxCount(mailboxCount)} />;
+  if (mailboxCount > 0) return <StatusDot className="bg-success" label={formatMailboxCount(mailboxCount)} />;
   return (
     <div className="flex flex-col gap-2">
-      <StatusDot className="bg-amber-500" label="No mailbox connected" />
+      <StatusDot className="bg-warning" label="No mailbox connected" />
       {canConnect && <ConnectMailboxButton isConnecting={isConnecting} onConnect={onConnect} />}
     </div>
   );

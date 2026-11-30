@@ -61,7 +61,7 @@ export function UpgradeLink({ label = "View plans" }: { label?: string }) {
 
 function BillingCallout({ message, linkLabel = "View plans" }: { message: string; linkLabel?: string }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+    <div role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-warning/20 bg-warning/8 px-3 py-2 text-sm text-foreground">
       <Lock className="h-3.5 w-3.5 shrink-0" />
       <span>{message}</span>
       <UpgradeLink label={linkLabel} />

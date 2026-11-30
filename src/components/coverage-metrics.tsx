@@ -42,22 +42,22 @@ export function aggregate(items: CoverageMetrics[]) {
 }
 
 export function complianceColor(percent: number) {
-  if (percent >= 90) return "text-emerald-600";
-  if (percent >= 70) return "text-amber-500";
-  return "text-red-500";
+  if (percent >= 90) return "text-success";
+  if (percent >= 70) return "text-warning";
+  return "text-destructive";
 }
 
 export function complianceBg(percent: number) {
-  if (percent >= 90) return "bg-emerald-50 border-emerald-200";
-  if (percent >= 70) return "bg-amber-50 border-amber-200";
-  return "bg-red-50 border-red-200";
+  if (percent >= 90) return "bg-success/8 border-success/30";
+  if (percent >= 70) return "bg-warning/8 border-warning/30";
+  return "bg-destructive/8 border-destructive/30";
 }
 
 export function complianceBadge(percent: number) {
   if (percent >= 90)
-    return "bg-emerald-100 text-emerald-700 border-emerald-200";
-  if (percent >= 70) return "bg-amber-100 text-amber-700 border-amber-200";
-  return "bg-red-100 text-red-700 border-red-200";
+    return "bg-success/12 text-success border-success/30";
+  if (percent >= 70) return "bg-warning/12 text-warning border-warning/30";
+  return "bg-destructive/12 text-destructive border-destructive/30";
 }
 
 // ── Donut chart ──
@@ -74,9 +74,9 @@ export function donutSegments(d: {
   breaches: number;
 }): DonutSegment[] {
   return [
-    { value: d.coveredWithinSla, color: "#10b981", label: "Covered" },
-    { value: d.atRisk, color: "#f59e0b", label: "At Risk" },
-    { value: d.breaches, color: "#ef4444", label: "Breached" },
+    { value: d.coveredWithinSla, color: "var(--success)", label: "Covered" },
+    { value: d.atRisk, color: "var(--warning)", label: "At Risk" },
+    { value: d.breaches, color: "var(--destructive)", label: "Breached" },
   ];
 }
 
@@ -136,7 +136,7 @@ export function DonutChart({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke={seg.color}
+            style={{ stroke: seg.color }}
             strokeWidth={strokeWidth}
             strokeDasharray={`${dashLength} ${circumference - dashLength}`}
             strokeDashoffset={dashOffset}
@@ -187,7 +187,7 @@ export function KpiCards({
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <HelpTooltip
                 label="SLA Target"
                 description="Maximum time your team has to respond to an inbound email."
@@ -197,7 +197,7 @@ export function KpiCards({
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="text-2xl font-bold">
+            <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
               {slaTarget !== null ? formatMinutes(slaTarget) : "Varies"}
             </p>
           </CardContent>
@@ -210,7 +210,7 @@ export function KpiCards({
           )}
         >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <HelpTooltip
                 label="Coverage"
                 description="Percentage of inbound threads that received a reply within the SLA window."
@@ -227,7 +227,7 @@ export function KpiCards({
           <CardContent className="pt-0">
             <p
               className={cn(
-                "text-2xl font-bold",
+                "font-mono text-3xl font-semibold tracking-tight tabular-nums",
                 complianceColor(data.compliancePercent)
               )}
             >
@@ -238,7 +238,7 @@ export function KpiCards({
 
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <HelpTooltip
                 label="Avg Response Time"
                 description="The average time it takes your team to send the first reply to an inbound email."
@@ -248,7 +248,7 @@ export function KpiCards({
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="text-2xl font-bold">
+            <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
               {formatMinutes(data.avgResponseMinutes)}
             </p>
           </CardContent>
@@ -256,7 +256,7 @@ export function KpiCards({
 
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <HelpTooltip
                 label="Oldest Gap"
                 description="The longest-running thread that has not yet received a reply."
@@ -268,7 +268,7 @@ export function KpiCards({
                 "h-4 w-4",
                 slaTarget !== null &&
                   data.oldestUncoveredMinutes > slaTarget
-                  ? "text-red-500"
+                  ? "text-destructive"
                   : "text-muted-foreground"
               )}
             />
@@ -276,10 +276,10 @@ export function KpiCards({
           <CardContent className="pt-0">
             <p
               className={cn(
-                "text-2xl font-bold",
+                "font-mono text-3xl font-semibold tracking-tight tabular-nums",
                 slaTarget !== null &&
                   data.oldestUncoveredMinutes > slaTarget &&
-                  "text-red-500"
+                  "text-destructive"
               )}
             >
               {data.oldestUncoveredMinutes > 0
@@ -329,7 +329,7 @@ export function BreakdownSection({
           <div className="flex-1 space-y-4 w-full">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-success" />
                 <HelpTooltip
                   label="Covered Within SLA"
                   description="Inbound threads that received a reply before the SLA window expired."
@@ -337,7 +337,7 @@ export function BreakdownSection({
                 />
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-bold text-emerald-600">
+                <span className="text-lg font-bold text-success">
                   {data.coveredWithinSla}
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -348,7 +348,7 @@ export function BreakdownSection({
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-destructive" />
                 <HelpTooltip
                   label="Breaches"
                   description="Threads that exceeded the SLA without a reply."
@@ -356,7 +356,7 @@ export function BreakdownSection({
                 />
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-bold text-red-600">
+                <span className="text-lg font-bold text-destructive">
                   {data.breaches}
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -367,7 +367,7 @@ export function BreakdownSection({
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-warning" />
                 <HelpTooltip
                   label="At Risk"
                   description="Threads approaching the SLA window that have not yet been replied to."
@@ -375,7 +375,7 @@ export function BreakdownSection({
                 />
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-bold text-amber-600">
+                <span className="text-lg font-bold text-warning">
                   {data.atRisk}
                 </span>
                 <span className="text-xs text-muted-foreground">

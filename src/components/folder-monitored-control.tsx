@@ -49,11 +49,11 @@ export function FolderMonitoredControl({
 
   const styles =
     value === true
-      ? "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-900/50"
+      ? "bg-success/12 text-success border-success/30"
       : value === false
       ? "bg-muted text-muted-foreground border-border"
       : effective
-      ? "bg-green-50 text-green-700/80 italic border-green-200/60 dark:bg-green-900/15 dark:text-green-400/80"
+      ? "bg-success/8 text-success/80 italic border-success/20"
       : "bg-muted/60 text-muted-foreground italic border-dashed";
 
   const Icon =

@@ -218,7 +218,7 @@ function DeliveryStatus({ result }: { result: GenerateResult }) {
     );
   }
   return (
-    <p className="text-xs text-amber-600">
+    <p className="text-xs text-warning">
       We couldn&apos;t email this — copy the link instead.
     </p>
   );
@@ -238,7 +238,7 @@ function CopyableLinkRow({ url }: { url: string }) {
         aria-label="Copy invite link"
       >
         {copied ? (
-          <Check className="h-4 w-4 text-green-500" />
+          <Check className="h-4 w-4 text-success" />
         ) : (
           <Copy className="h-4 w-4" />
         )}
@@ -361,7 +361,7 @@ function StatusBadge({ isRevoked }: { isRevoked: boolean }) {
     );
   }
   return (
-    <Badge className="bg-green-100 text-green-700 text-[10px] dark:bg-green-900/30 dark:text-green-400">
+    <Badge className="bg-success/12 text-success text-[10px]">
       Active
     </Badge>
   );
@@ -390,7 +390,7 @@ function InviteRowActions({
         onClick={() => copy(invite.url)}
       >
         {copied ? (
-          <Check className="mr-1.5 h-3.5 w-3.5 text-green-500" />
+          <Check className="mr-1.5 h-3.5 w-3.5 text-success" />
         ) : (
           <Copy className="mr-1.5 h-3.5 w-3.5" />
         )}

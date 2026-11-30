@@ -67,9 +67,9 @@ function CountBadge({
   const classes = cn(
     "text-xs font-medium",
     isHot && accent === "red"
-      ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+      ? "bg-destructive/12 text-destructive"
       : isHot && accent === "amber"
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+      ? "bg-warning/12 text-warning"
       : "bg-muted text-muted-foreground",
   );
   return <Badge className={classes}>{count}</Badge>;

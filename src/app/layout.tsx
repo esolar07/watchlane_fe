@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { EntitlementsProvider } from "@/components/EntitlementsProvider";
-import { Toaster } from "sonner";
+import { ThemeProvider, ThemedToaster } from "@/components/ThemeProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,16 +27,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthProvider>
-          <WorkspaceProvider>
-            <EntitlementsProvider>{children}</EntitlementsProvider>
-          </WorkspaceProvider>
-        </AuthProvider>
-        <Toaster richColors />
+        <ThemeProvider>
+          <AuthProvider>
+            <WorkspaceProvider>
+              <EntitlementsProvider>{children}</EntitlementsProvider>
+            </WorkspaceProvider>
+          </AuthProvider>
+          <ThemedToaster />
+        </ThemeProvider>
       </body>
     </html>
   );

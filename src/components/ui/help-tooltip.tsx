@@ -33,7 +33,7 @@ export function HelpTooltip({
             type="button"
             aria-label={`More info about ${label}`}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded text-current focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex cursor-pointer items-center gap-1 rounded text-current [text-transform:inherit] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               className,
             )}
           >

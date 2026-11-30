@@ -42,8 +42,8 @@ function SuccessCard() {
 
 function SuccessIcon() {
   return (
-    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-      <CheckCircle2 className="h-7 w-7 text-green-600 dark:text-green-400" />
+    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success/12">
+      <CheckCircle2 className="h-7 w-7 text-success" />
     </div>
   );
 }

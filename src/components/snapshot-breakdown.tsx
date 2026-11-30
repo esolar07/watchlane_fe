@@ -9,9 +9,9 @@ import {
 } from "@/components/ui/card";
 import { DonutChart } from "@/components/coverage-metrics";
 
-const SAFE_COLOR = "#10b981";
-const AT_RISK_COLOR = "#f59e0b";
-const OVERDUE_COLOR = "#ef4444";
+const SAFE_COLOR = "var(--success)";
+const AT_RISK_COLOR = "var(--warning)";
+const OVERDUE_COLOR = "var(--destructive)";
 
 interface SnapshotBreakdownProps {
   openCount: number;
@@ -49,8 +49,8 @@ export function SnapshotBreakdown({
 function CaughtUpState() {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
-        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/12">
+        <CheckCircle2 className="h-5 w-5 text-success" />
       </div>
       <p className="text-sm font-medium">No open threads — all caught up.</p>
     </div>
@@ -88,21 +88,21 @@ function BreakdownContent({
           color={OVERDUE_COLOR}
           value={overdueCount}
           total={openCount}
-          valueClassName="text-red-600"
+          valueClassName="text-destructive"
         />
         <BreakdownRow
           label="At Risk"
           color={AT_RISK_COLOR}
           value={atRiskCount}
           total={openCount}
-          valueClassName="text-amber-600"
+          valueClassName="text-warning"
         />
         <BreakdownRow
           label="On Track"
           color={SAFE_COLOR}
           value={safeCount}
           total={openCount}
-          valueClassName="text-emerald-600"
+          valueClassName="text-success"
         />
         <div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <span>Total open</span>

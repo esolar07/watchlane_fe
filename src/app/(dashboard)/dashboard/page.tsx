@@ -274,7 +274,7 @@ function SnapshotSection({ data }: { data: AggregateDashboard }) {
           helpLink="/help#breach"
           value={data.totalOverdue}
           icon={ShieldAlert}
-          valueClassName={data.totalOverdue > 0 ? "text-red-600" : undefined}
+          valueClassName={data.totalOverdue > 0 ? "text-destructive" : undefined}
           footer={
             <ImpactedOrgsLine
               impactedCount={data.impactedTeams?.length ?? 0}
@@ -288,7 +288,7 @@ function SnapshotSection({ data }: { data: AggregateDashboard }) {
           helpLink="/help#at-risk"
           value={data.totalAtRisk}
           icon={AlertTriangle}
-          valueClassName={data.totalAtRisk > 0 ? "text-amber-600" : undefined}
+          valueClassName={data.totalAtRisk > 0 ? "text-warning" : undefined}
         />
         <KpiTile
           label="Oldest Gap"
@@ -365,7 +365,7 @@ function KpiTile({
   return (
     <Card className="transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <HelpTooltip
             label={label}
             description={helpText}
@@ -376,7 +376,7 @@ function KpiTile({
       </CardHeader>
       <CardContent className="pt-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <p className={cn("text-2xl font-bold", valueClassName)}>{value}</p>
+          <p className={cn("font-mono text-3xl font-semibold tracking-tight tabular-nums", valueClassName)}>{value}</p>
           {footer}
         </div>
       </CardContent>
@@ -403,7 +403,7 @@ function ComplianceTile({ compliancePercent }: { compliancePercent: number }) {
   return (
     <Card className="transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <HelpTooltip
             label="SLA Compliance"
             description="Replies within SLA divided by replies in the selected period."
@@ -417,7 +417,7 @@ function ComplianceTile({ compliancePercent }: { compliancePercent: number }) {
       <CardContent className="pt-0">
         <p
           className={cn(
-            "text-2xl font-bold",
+            "font-mono text-3xl font-semibold tracking-tight tabular-nums",
             complianceColor(compliancePercent),
           )}
         >
@@ -462,8 +462,8 @@ function severityFor(entry?: OperationalEntry): TeamSeverity {
 }
 
 const SEVERITY_BORDER: Record<TeamSeverity, string> = {
-  red: "border-l-4 border-l-red-500",
-  amber: "border-l-4 border-l-amber-500",
+  red: "border-l-4 border-l-destructive",
+  amber: "border-l-4 border-l-warning",
   neutral: "border-l-4 border-l-transparent",
 };
 
@@ -524,13 +524,13 @@ function TeamIdentity({
           <p className="font-medium leading-none">{team.name}</p>
           {severity === "red" && (
             <ShieldAlert
-              className="h-4 w-4 text-red-500"
+              className="h-4 w-4 text-destructive"
               aria-label="Has overdue threads"
             />
           )}
           {severity === "amber" && (
             <AlertTriangle
-              className="h-4 w-4 text-amber-500"
+              className="h-4 w-4 text-warning"
               aria-label="Has at-risk threads"
             />
           )}
@@ -551,7 +551,7 @@ function TeamRowMetrics({
   data: NonNullable<OperationalEntry["data"]>;
 }) {
   const overdueClasses =
-    data.overdueCount > 0 ? "text-red-600 text-base font-bold" : undefined;
+    data.overdueCount > 0 ? "text-destructive text-base font-bold" : undefined;
   return (
     <div className="flex flex-wrap items-center gap-3 sm:gap-5">
       <Metric
@@ -584,7 +584,7 @@ function TeamRowMetrics({
           />
         }
         value={data.atRiskCount}
-        className={data.atRiskCount > 0 ? "text-amber-600" : undefined}
+        className={data.atRiskCount > 0 ? "text-warning" : undefined}
       />
     </div>
   );

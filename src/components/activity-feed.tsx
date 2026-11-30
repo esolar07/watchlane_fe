@@ -20,19 +20,19 @@ function activityIcon(type: ActivityItem["type"]) {
   switch (type) {
     case "overdue":
     case "breach":
-      return <ShieldAlert className="h-4 w-4 text-red-500" />;
+      return <ShieldAlert className="h-4 w-4 text-destructive" />;
     case "at_risk":
-      return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+      return <AlertTriangle className="h-4 w-4 text-warning" />;
     case "late_response":
-      return <Hourglass className="h-4 w-4 text-amber-500" />;
+      return <Hourglass className="h-4 w-4 text-warning" />;
     case "covered":
-      return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+      return <CheckCircle2 className="h-4 w-4 text-success" />;
     case "dismissed":
       return <Trash2 className="h-4 w-4 text-muted-foreground" />;
     case "sync_success":
-      return <RefreshCw className="h-4 w-4 text-blue-500" />;
+      return <RefreshCw className="h-4 w-4 text-info" />;
     case "sync_failed":
-      return <XCircle className="h-4 w-4 text-red-500" />;
+      return <XCircle className="h-4 w-4 text-destructive" />;
   }
 }
 
@@ -40,19 +40,19 @@ function activityAccent(type: ActivityItem["type"]) {
   switch (type) {
     case "overdue":
     case "breach":
-      return "border-l-red-500";
+      return "border-l-destructive";
     case "at_risk":
-      return "border-l-amber-500";
+      return "border-l-warning";
     case "late_response":
-      return "border-l-amber-400";
+      return "border-l-warning/70";
     case "covered":
-      return "border-l-emerald-500";
+      return "border-l-success";
     case "dismissed":
       return "border-l-border";
     case "sync_success":
-      return "border-l-blue-500";
+      return "border-l-info";
     case "sync_failed":
-      return "border-l-red-400";
+      return "border-l-destructive/70";
   }
 }
 
@@ -64,7 +64,7 @@ function activityHeadline(item: ActivityItem) {
         <>
           <span className="font-medium">{item.subject}</span>
           <span className="text-muted-foreground"> — </span>
-          <span className="font-medium text-red-600">
+          <span className="font-medium text-destructive">
             {formatMinutes(item.minutesOverdue)} overdue
           </span>
         </>
@@ -74,7 +74,7 @@ function activityHeadline(item: ActivityItem) {
         <>
           <span className="font-medium">{item.subject}</span>
           <span className="text-muted-foreground"> — </span>
-          <span className="font-medium text-amber-600">
+          <span className="font-medium text-warning">
             {formatMinutes(item.minutesRemaining)} remaining
           </span>
         </>
@@ -82,12 +82,12 @@ function activityHeadline(item: ActivityItem) {
     case "covered":
       return (
         <>
-          <span className="text-emerald-600">Replied to </span>
+          <span className="text-success">Replied to </span>
           <span className="font-medium">{item.subject}</span>
           {typeof item.responseMinutes === "number" && (
             <>
               <span className="text-muted-foreground"> — </span>
-              <span className="text-emerald-600">
+              <span className="text-success">
                 {formatMinutes(item.responseMinutes)}
               </span>
             </>
@@ -99,7 +99,7 @@ function activityHeadline(item: ActivityItem) {
         <>
           <span className="font-medium">{item.subject}</span>
           <span className="text-muted-foreground"> — </span>
-          <span className="text-amber-600">
+          <span className="text-warning">
             replied {formatMinutes(item.minutesOverdue)} late
           </span>
         </>
@@ -122,7 +122,7 @@ function activityHeadline(item: ActivityItem) {
       return (
         <>
           <span className="font-medium">{item.emailAddress}</span>
-          <span className="text-red-600"> failed</span>
+          <span className="text-destructive"> failed</span>
         </>
       );
   }
