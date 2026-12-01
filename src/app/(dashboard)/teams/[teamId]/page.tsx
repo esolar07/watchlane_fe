@@ -1,48 +1,36 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ChevronRight,
+  Settings,
   Building2,
   Check,
-  Clock,
   Copy,
-  Crown,
-  Mail,
-  MailX,
-  Pencil,
   RefreshCw,
-  Shield,
-  User,
   Users,
   Link as LinkIcon,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  getEmailAccounts,
   getTeam,
   updateTeam,
   regenerateInviteCode,
 } from "@/services/api";
+import type { EmailAccount } from "@/types/email-account";
 import type { TeamDetail } from "@/types/team";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { formatMinutes } from "@/lib/utils";
+import { DangerZone, MemberRow, Pill, ROLE_LABEL, Section } from "@/components/settings/SettingsParts";
 import { TeamTabNav } from "@/components/team-tab-nav";
-import { MailboxInvitePanel } from "@/components/MailboxInvitePanel";
 
-const roleIcons: Record<string, typeof Crown> = {
-  OWNER: Crown,
-  ADMIN: Shield,
-  MEMBER: User,
-};
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -70,6 +58,18 @@ export default function OrganizationSettingsPage() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const { workspaces } = useWorkspace();
+  // Only for the Danger zone's slot count; the mailbox list itself is on the Email accounts tab.
+  const [accounts, setAccounts] = useState<EmailAccount[]>([]);
+
+  useEffect(() => {
+    if (!teamId) return;
+    let cancelled = false;
+    getEmailAccounts(teamId)
+      .then((list) => { if (!cancelled) setAccounts(list); })
+      .catch(() => { if (!cancelled) setAccounts([]); });
+    return () => { cancelled = true; };
+  }, [teamId]);
 
   useEffect(() => {
     if (!teamId) return;
@@ -190,307 +190,158 @@ export default function OrganizationSettingsPage() {
     );
   }
 
-  const RoleIcon = roleIcons[team.role] ?? User;
+  const workspace = workspaces.find((candidate) => candidate.id === team.workspaceId);
+  const slaEnabled = isEditing ? editSlaEnabled : team.settings.slaEnabled;
 
   return (
     <div className="space-y-6">
+      {/* ── Breadcrumb ── */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Link href="/workspace" className="hover:text-foreground">Organizations</Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>{workspace?.name ?? team.name}</span>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="font-medium text-foreground">Settings</span>
+      </nav>
+
       {/* ── Header ── */}
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => router.push("/dashboard")}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex flex-1 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Building2 className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">{team.name}</h1>
-              <p className="text-sm text-muted-foreground">
-                Created {formatDate(team.createdAt)}
-              </p>
-            </div>
-          </div>
-          {canEdit && !isEditing && (
-            <Button variant="outline" onClick={startEditing}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit
-            </Button>
-          )}
+      <div className="flex items-start gap-4">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-lg font-semibold text-primary">
+          {team.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold tracking-tight">{team.name}</h1>
+          <p className="text-muted-foreground">Created {formatDate(team.createdAt)}</p>
         </div>
+        {canEdit && !isEditing && (
+          <Button variant="outline" onClick={startEditing}>
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            Edit
+          </Button>
+        )}
       </div>
 
       {/* ── Tab nav ── */}
       <TeamTabNav teamId={teamId} />
 
-      {/* ── Settings content ── */}
+      {/* ── Details + SLA ── */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Team Details Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Team Details</CardTitle>
-            <CardDescription>
-              General information about your team.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <Section title="Organization details" description="General information about this organization.">
+          <div className="space-y-4 px-5 py-5">
             {isEditing ? (
               <div className="grid gap-2">
-                <Label htmlFor="edit-name">Team name</Label>
-                <Input
-                  id="edit-name"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  disabled={isSaving}
-                  autoFocus
-                />
+                <Label htmlFor="edit-name">Name</Label>
+                <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={isSaving} autoFocus />
               </div>
             ) : (
-              <div className="grid gap-1">
-                <span className="text-sm text-muted-foreground">Name</span>
-                <span className="font-medium">{team.name}</span>
+              <div>
+                <p className="text-sm text-muted-foreground">Name</p>
+                <p className="mt-1 text-lg font-medium">{team.name}</p>
               </div>
             )}
-            <div className="grid gap-1">
-              <span className="text-sm text-muted-foreground">Role</span>
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                <RoleIcon className="h-3 w-3" />
-                {team.role}
-              </span>
+            <div>
+              <p className="text-sm text-muted-foreground">Your role</p>
+              <div className="mt-1">
+                <Pill tone={team.role === "OWNER" ? "primary" : "muted"}>{ROLE_LABEL[team.role]}</Pill>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </Section>
 
-        {/* SLA Settings Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">SLA Settings</CardTitle>
-            <CardDescription>
-              Configure service level agreement tracking.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="grid gap-0.5">
-                <span className="text-sm font-medium">SLA tracking</span>
-                <span className="text-xs text-muted-foreground">
-                  Monitor response time against your SLA target.
-                </span>
+        <Section title="SLA settings" description="Configure service level agreement tracking.">
+          <div className="space-y-4 px-5 py-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-medium">SLA tracking</p>
+                <p className="text-sm text-muted-foreground">Monitor response time against your SLA target.</p>
               </div>
               {isEditing ? (
-                <Switch
-                  checked={editSlaEnabled}
-                  onCheckedChange={setEditSlaEnabled}
-                  disabled={isSaving}
-                />
+                <Switch checked={editSlaEnabled} onCheckedChange={setEditSlaEnabled} disabled={isSaving} aria-label="SLA tracking" />
               ) : (
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    team.settings.slaEnabled
-                      ? "bg-success/12 text-success"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {team.settings.slaEnabled ? "Enabled" : "Disabled"}
-                </span>
+                <Pill tone={team.settings.slaEnabled ? "success" : "muted"}>{team.settings.slaEnabled ? "Enabled" : "Disabled"}</Pill>
               )}
             </div>
 
-            {(isEditing ? editSlaEnabled : team.settings.slaEnabled) && (
-              <div className="grid gap-2">
-                <span className="text-sm font-medium">
-                  Response time target
-                </span>
+            {slaEnabled && (
+              <div className="flex items-center justify-between gap-3 border-t pt-4 text-sm">
+                <span className="text-muted-foreground">Response target</span>
                 {isEditing ? (
-                  <div className="relative">
-                    <Clock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <span className="flex items-center gap-2">
                     <Input
                       type="number"
                       min={1}
                       value={editSlaMinutes}
-                      onChange={(e) =>
-                        setEditSlaMinutes(Number(e.target.value))
-                      }
+                      onChange={(e) => setEditSlaMinutes(Number(e.target.value))}
                       disabled={isSaving}
-                      className="pl-9"
+                      className="h-9 w-24"
+                      aria-label="Response target in minutes"
                     />
-                    <span className="mt-1 text-xs text-muted-foreground">
-                      Time in minutes before an SLA breach.
-                    </span>
-                  </div>
+                    <span className="text-muted-foreground">minutes</span>
+                  </span>
                 ) : (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{team.settings.slaMinutes} minutes</span>
-                  </div>
+                  <span className="font-mono">{formatMinutes(team.settings.slaMinutes)}</span>
                 )}
               </div>
             )}
 
-            {error && (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            )}
+            {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
 
             {isEditing && (
               <div className="flex gap-2 pt-2">
-                <Button onClick={handleSave} disabled={isSaving}>
-                  {isSaving ? (
-                    <span className="flex items-center gap-2">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Saving...
-                    </span>
-                  ) : (
-                    "Save changes"
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={cancelEditing}
-                  disabled={isSaving}
-                >
-                  Cancel
-                </Button>
+                <Button onClick={handleSave} disabled={isSaving}>{isSaving ? "Saving…" : "Save changes"}</Button>
+                <Button variant="outline" onClick={cancelEditing} disabled={isSaving}>Cancel</Button>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </Section>
       </div>
 
-      {/* Team Members Card — OWNER/ADMIN only */}
+      {/* ── Members ── */}
       {canEdit && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Team Members
-            </CardTitle>
-            <CardDescription>
-              People who belong to this team.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!team.members || team.members.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-6 text-center">
-                <Users className="h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  No members yet. Share the invite link to add team members.
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y">
-                {team.members.map((member) => {
-                  const MemberRoleIcon = roleIcons[member.role] ?? User;
-                  return (
-                    <div
-                      key={member.email}
-                      className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                          <User className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">
-                            {member.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {member.email}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 ml-3">
-                        {member.mailboxConnected ? (
-                          <span
-                            title="This member connected their own mailbox"
-                            className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium text-success"
-                          >
-                            <Mail className="h-3 w-3" />
-                            Own mailbox connected
-                          </span>
-                        ) : (
-                          <span
-                            title="This member hasn't connected their own mailbox. Mailboxes added via invite link are listed under Email accounts."
-                            className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                          >
-                            <MailX className="h-3 w-3" />
-                            No own mailbox
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          <MemberRoleIcon className="h-3 w-3" />
-                          {member.role}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <Section id="members" icon={Users} title="Team members" description="People who belong to this organization.">
+          {!team.members || team.members.length === 0 ? (
+            <p className="px-5 py-5 text-sm text-muted-foreground">No members yet. Share the invite link to add team members.</p>
+          ) : (
+            <ul className="divide-y">
+              {team.members.map((member) => (
+                <MemberRow
+                  key={member.email}
+                  name={member.name}
+                  email={member.email}
+                  role={member.role}
+                  hasOwnMailbox={member.mailboxConnected}
+                />
+              ))}
+            </ul>
+          )}
+        </Section>
       )}
 
-      {/* Mailbox Invite Links — OWNER/ADMIN only */}
-      {canEdit && <MailboxInvitePanel teamId={teamId} />}
+      {/* Mailboxes and mailbox invite links live on the Email accounts tab. */}
 
-      {/* Invite Link Card — OWNER/ADMIN only */}
+      {/* ── Team invite link — OWNER/ADMIN only ── */}
       {canEdit && inviteLink && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <LinkIcon className="h-4 w-4" />
-              Team Invite Link
-            </CardTitle>
-            <CardDescription>
-              Share this link to invite new members to your team. Anyone
-              with the link can join as a member.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <Section icon={LinkIcon} title="Team invite link" description="Share this link to invite new members to your team. Anyone with the link can join as a member.">
+          <div className="space-y-4 px-5 py-5">
             <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                value={inviteLink}
-                className="font-mono text-sm"
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={copyInviteLink}
-                className="shrink-0"
-              >
-                {copied ? (
-                  <Check className="h-4 w-4 text-success" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
+              <Input readOnly value={inviteLink} className="font-mono text-sm" aria-label="Team invite link" />
+              <Button variant="outline" size="icon" onClick={copyInviteLink} className="shrink-0" aria-label="Copy invite link">
+                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
             <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">
-                Regenerating will invalidate the current link.
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleRegenerateInvite}
-                disabled={isRegenerating}
-              >
-                <RefreshCw
-                  className={`mr-2 h-3.5 w-3.5 ${isRegenerating ? "animate-spin" : ""}`}
-                />
+              <p className="text-xs text-muted-foreground">Regenerating will invalidate the current link.</p>
+              <Button variant="ghost" size="sm" onClick={handleRegenerateInvite} disabled={isRegenerating}>
+                <RefreshCw className={`mr-2 h-3.5 w-3.5 ${isRegenerating ? "animate-spin" : ""}`} />
                 {isRegenerating ? "Regenerating..." : "Regenerate"}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </Section>
       )}
+
+      {/* ── Danger zone — the organization's owner only ── */}
+      {workspace?.role === "OWNER" && <DangerZone name={workspace.name} mailboxCount={accounts.length} />}
     </div>
   );
 }

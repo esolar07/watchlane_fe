@@ -75,6 +75,25 @@ function readPlanFeature(plan: Plan, key: FeatureKey): number | boolean | null |
   return row ? decodeFeatureValue(key, row.value) : undefined;
 }
 
+/** A plan's limit: a number, null for unlimited, undefined if the plan doesn't list it. */
+export function planLimit(plan: Plan, key: LimitFeatureKey): number | null | undefined {
+  const value = readPlanFeature(plan, key);
+  return typeof value === "boolean" ? undefined : value;
+}
+
+/** Whether a plan includes a boolean feature (weekly reports, folder monitoring, ...). */
+export function planHasFeature(plan: Plan, key: BooleanFeatureKey): boolean {
+  return readPlanFeature(plan, key) === true;
+}
+
+/** The first plan (in display order) that allows more than one of `key`, e.g. the upgrade for more workspaces. */
+export function firstPlanAllowingMultiple(plans: Plan[], key: LimitFeatureKey): Plan | undefined {
+  return plans.find((plan) => {
+    const limit = planLimit(plan, key);
+    return limit === null || (limit !== undefined && limit > 1);
+  });
+}
+
 /** "1 mailbox", "5 mailboxes", "30 days of history". */
 export function countWithUnit(key: LimitFeatureKey, count: number): string {
   if (key === "history_days") return `${count} days of history`;
@@ -85,7 +104,7 @@ export function countWithUnit(key: LimitFeatureKey, count: number): string {
 function describeLimit(key: LimitFeatureKey, limit: number | null): string {
   if (key === "history_days") return limit === null ? "Unlimited history" : `${limit}-day history`;
   if (limit === null) return `Unlimited ${LIMIT_UNITS[key][1]}`;
-  if (limit === 1 || key === "workspace_limit") return countWithUnit(key, limit);
+  if (limit === 1) return countWithUnit(key, limit);
   return `Up to ${countWithUnit(key, limit)}`;
 }
 

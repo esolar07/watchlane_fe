@@ -1,290 +1,159 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Trash2, UserPlus } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { ChevronRight, LayoutDashboard, MoreHorizontal, Settings, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { BillingErrorMessage } from "@/components/BillingNotice";
+import { MicrosoftLogo } from "@/components/auth/AuthLayout";
+import { useConnectMailbox } from "@/hooks/useConnectMailbox";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import {
-  getCurrentWorkspace,
-  updateCurrentWorkspace,
-  listWorkspaceMembers,
-  addWorkspaceMember,
-  updateWorkspaceMemberRole,
-  removeWorkspaceMember,
-} from "@/services/api";
-import type {
-  AssignableWorkspaceRole,
-  WorkspaceDetail,
-  WorkspaceMember,
-} from "@/types/workspace";
+import { useWorkspacesOverview, workspaceViewPath, type WorkspaceOverview } from "@/hooks/useWorkspacesOverview";
+import { cn } from "@/lib/utils";
 
-const ASSIGNABLE_WORKSPACE_ROLES: AssignableWorkspaceRole[] = ["ADMIN", "MEMBER"];
+const TILE_TONES = ["bg-primary/12", "bg-info/12", "bg-success/12", "bg-destructive/10", "bg-warning/12"];
 
-export default function WorkspacePage() {
-  const { activeWorkspace, refetch: refetchWorkspaces } = useWorkspace();
-  const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
-  const [members, setMembers] = useState<WorkspaceMember[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+function relativeTime(iso: string | null): string {
+  if (!iso) return "—";
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
-  const canManage = activeWorkspace?.role === "OWNER" || activeWorkspace?.role === "ADMIN";
+function plural(count: number, word: string): string {
+  return `${count} ${count === 1 ? word : `${word}s`}`;
+}
 
-  const loadAll = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [detailResponse, membersResponse] = await Promise.all([
-        getCurrentWorkspace(),
-        listWorkspaceMembers(),
-      ]);
-      setDetail(detailResponse);
-      setMembers(membersResponse.members);
-      setName(detailResponse.name);
-      setError(null);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Failed to load workspace");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+function summaryLine(overviews: WorkspaceOverview[]): string {
+  const connected = overviews.reduce((sum, overview) => sum + (overview.mailboxes ?? 0), 0);
+  const limits = overviews.map((overview) => overview.mailboxLimit);
+  const allFinite = limits.length > 0 && limits.every((limit) => typeof limit === "number");
+  const total = allFinite ? (limits as number[]).reduce((sum, limit) => sum + limit, 0) : null;
+  return `${plural(overviews.length, "workspace")} · ${connected} ${connected === 1 ? "mailbox" : "mailboxes"} connected${total !== null ? ` of ${total}` : ""}`;
+}
 
-  useEffect(() => {
-    if (!activeWorkspace) return;
-    loadAll();
-  }, [activeWorkspace, loadAll]);
-
-  async function handleSaveName() {
-    const trimmed = name.trim();
-    if (!trimmed || trimmed === detail?.name) return;
-    setIsSaving(true);
-    try {
-      const updated = await updateCurrentWorkspace(trimmed);
-      setDetail(updated);
-      await refetchWorkspaces();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Failed to update name");
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  if (!activeWorkspace) return <EmptyWorkspaceState />;
-  if (isLoading && !detail) return <LoadingState />;
-
+export default function WorkspacesPage() {
+  const { overviews, isLoading } = useWorkspacesOverview();
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Workspace</h1>
-        <p className="text-sm text-muted-foreground">Manage your workspace and team.</p>
+        <h1 className="text-3xl font-bold tracking-tight">Workspaces</h1>
+        <p className="mt-1 text-muted-foreground">{isLoading ? " " : summaryLine(overviews)}</p>
       </div>
+      {isLoading ? (
+        <div className="flex justify-center py-24">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {overviews.map((overview, index) => (
+            <WorkspaceCard key={overview.workspace.id} overview={overview} tone={TILE_TONES[index % TILE_TONES.length]} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+function WorkspaceCard({ overview, tone }: { overview: WorkspaceOverview; tone: string }) {
+  const router = useRouter();
+  const { activeWorkspace, selectWorkspace } = useWorkspace();
+  const { connectingTeamId, connectError, connectMailbox } = useConnectMailbox();
+  const { workspace, teams, memberCount, mailboxes, mailboxLimit, lastActivityAt } = overview;
+  const viewPath = workspaceViewPath(overview);
+  const connected = (mailboxes ?? 0) > 0;
+  const isActive = activeWorkspace?.id === workspace.id;
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Workspace name</CardTitle>
-          <CardDescription>Visible to all members.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-end gap-3">
-          <div className="grid flex-1 gap-2">
-            <Label htmlFor="workspace-name">Name</Label>
-            <Input
-              id="workspace-name"
-              value={name}
-              onChange={(changeEvent) => setName(changeEvent.target.value)}
-              disabled={!canManage || isSaving}
-            />
-          </div>
-          {canManage && (
-            <Button onClick={handleSaveName} disabled={isSaving || name.trim() === detail?.name}>
-              {isSaving ? "Saving…" : "Save"}
+  /** Every workspace page works on the active workspace, so switch before navigating. */
+  function openIn(path: string) {
+    if (!isActive) selectWorkspace(workspace.id);
+    router.push(path);
+  }
+
+  function connect() {
+    if (!isActive) selectWorkspace(workspace.id);
+    if (teams.length === 1) connectMailbox(teams[0].id);
+    else router.push("/teams");
+  }
+
+  return (
+    <article className="flex flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground">
+      <header className="flex items-start gap-4">
+        <span aria-hidden="true" className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-lg font-semibold text-primary", tone)}>
+          {workspace.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold">{workspace.name}</h2>
+          <p className="text-sm text-muted-foreground">
+            {memberCount === null ? "Members unavailable" : plural(memberCount, "member")}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`${workspace.name} options`}>
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
-          )}
-        </CardContent>
-      </Card>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onSelect={() => openIn("/dashboard")}>
+              <LayoutDashboard className="mr-2 h-4 w-4" aria-hidden="true" />Dashboard
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openIn("/teams")}>
+              <Users className="mr-2 h-4 w-4" aria-hidden="true" />Teams
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openIn(overview.primaryTeamId ? `/teams/${overview.primaryTeamId}` : "/workspace/settings")}>
+              <Settings className="mr-2 h-4 w-4" aria-hidden="true" />Settings
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle>Members</CardTitle>
-            <CardDescription>People with access to this workspace.</CardDescription>
-          </div>
-          <Badge variant="outline">{members.length}</Badge>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <MembersTable
-            members={members}
-            canManage={canManage}
-            onRoleChange={async (memberId, role) => {
-              await updateWorkspaceMemberRole(memberId, role);
-              await loadAll();
-            }}
-            onRemove={async (memberId) => {
-              await removeWorkspaceMember(memberId);
-              await loadAll();
-            }}
-          />
-          {canManage && (
-            <AddMemberForm
-              onAdded={async () => {
-                await loadAll();
-              }}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
+      <span
+        className={cn(
+          "inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm font-medium",
+          connected ? "bg-success/12 text-success" : "border bg-muted text-muted-foreground",
+        )}
+      >
+        <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", connected ? "bg-success" : "bg-muted-foreground")} />
+        {connected ? "Mailbox connected" : "Not connected"}
+      </span>
 
-function EmptyWorkspaceState() {
-  return (
-    <Card>
-      <CardContent className="py-16 text-center text-sm text-muted-foreground">
-        Select or create a workspace to manage its settings.
-      </CardContent>
-    </Card>
-  );
-}
+      <dl className="grid grid-cols-2 gap-4 rounded-lg border bg-surface-nested p-4">
+        <div>
+          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mailboxes</dt>
+          <dd className="mt-1 font-mono text-xl font-bold tabular-nums">
+            {mailboxes ?? "—"}
+            {typeof mailboxLimit === "number" && <span>/{mailboxLimit}</span>}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last activity</dt>
+          <dd className="mt-1 font-mono">{relativeTime(lastActivityAt)}</dd>
+        </div>
+      </dl>
 
-function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
-}
-
-interface MembersTableProps {
-  members: WorkspaceMember[];
-  canManage: boolean;
-  onRoleChange: (memberId: string, role: AssignableWorkspaceRole) => Promise<void>;
-  onRemove: (memberId: string) => Promise<void>;
-}
-
-function MembersTable({ members, canManage, onRoleChange, onRemove }: MembersTableProps) {
-  if (members.length === 0) {
-    return <p className="text-sm text-muted-foreground">No members yet.</p>;
-  }
-  return (
-    <ul className="divide-y rounded-md border">
-      {members.map((member) => (
-        <li key={member.userId} className="flex items-center justify-between gap-3 px-3 py-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{member.name || member.email}</p>
-            <p className="truncate text-xs text-muted-foreground">{member.email}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {canManage ? (
-              <Select
-                value={member.role}
-                onValueChange={(nextRole) =>
-                  onRoleChange(member.userId, nextRole as AssignableWorkspaceRole)
-                }
-              >
-                <SelectTrigger className="h-8 w-[120px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ASSIGNABLE_WORKSPACE_ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>{role}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Badge variant="outline" className="text-xs">{member.role}</Badge>
-            )}
-            {canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onRemove(member.userId)}
-                aria-label="Remove member"
-              >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-interface AddMemberFormProps {
-  onAdded: () => Promise<void>;
-}
-
-function AddMemberForm({ onAdded }: AddMemberFormProps) {
-  const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<AssignableWorkspaceRole>("MEMBER");
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  async function handleAdd() {
-    const trimmed = userId.trim();
-    if (!trimmed) return;
-    setSubmitting(true);
-    setErrorMessage(null);
-    try {
-      await addWorkspaceMember(trimmed, role);
-      setUserId("");
-      await onAdded();
-    } catch (caught) {
-      setErrorMessage(caught instanceof Error ? caught.message : "Failed to add member");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <div className="space-y-2 border-t pt-4">
-      <Label className="text-xs uppercase text-muted-foreground">Add member</Label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          placeholder="User ID"
-          value={userId}
-          onChange={(changeEvent) => setUserId(changeEvent.target.value)}
-          disabled={submitting}
-          className="flex-1"
-        />
-        <Select
-          value={role}
-          onValueChange={(nextRole) => setRole(nextRole as AssignableWorkspaceRole)}
-        >
-          <SelectTrigger className="sm:w-[140px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ASSIGNABLE_WORKSPACE_ROLES.map((roleOption) => (
-              <SelectItem key={roleOption} value={roleOption}>{roleOption}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button onClick={handleAdd} disabled={submitting || !userId.trim()}>
-          <UserPlus className="mr-2 h-4 w-4" />
-          {submitting ? "Adding…" : "Add"}
-        </Button>
+      <div className="mt-auto space-y-2">
+        {connected ? (
+          <Button variant="outline" className="w-full" onClick={() => openIn(viewPath)}>
+            View workspace
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button className="w-full" onClick={connect} disabled={connectingTeamId !== null}>
+            <MicrosoftLogo />
+            {connectingTeamId ? "Redirecting…" : "Connect mailbox"}
+          </Button>
+        )}
+        <BillingErrorMessage error={connectError} />
       </div>
-      {errorMessage && <p className="text-xs text-destructive">{errorMessage}</p>}
-    </div>
+    </article>
   );
 }

@@ -1,23 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  Mail,
-  ChevronRight,
-  AlertOctagon,
-  FolderTree as FolderTreeIcon,
-  Plus,
-} from "lucide-react";
+import { AlertOctagon, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { TeamTabNav } from "@/components/team-tab-nav";
 import { getEmailAccounts, getTeam } from "@/services/api";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useConnectMailbox } from "@/hooks/useConnectMailbox";
 import { MailboxInvitePanel } from "@/components/MailboxInvitePanel";
+import { MailboxesSection } from "@/components/settings/SettingsParts";
+import { useMe } from "@/hooks/useMe";
 import { BillingErrorMessage, LimitReachedHint } from "@/components/BillingNotice";
 import type { EmailAccount } from "@/types/email-account";
 import type { TeamRole } from "@/types/team";
@@ -25,13 +19,15 @@ import type { TeamRole } from "@/types/team";
 export default function TeamEmailAccountsPage() {
   const params = useParams<{ teamId: string }>();
   const teamId = params?.teamId ?? "";
+  const { user } = useMe();
   const { isWithinLimit } = useEntitlements();
   const canConnect = isWithinLimit("mailbox_limit");
   const teamRole = useTeamRole(teamId);
-  const canManageInvites = teamRole === "OWNER" || teamRole === "ADMIN";
+  const canManage = teamRole === "OWNER" || teamRole === "ADMIN";
   const [accounts, setAccounts] = useState<EmailAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const { connectingTeamId, connectError, connectMailbox } = useConnectMailbox();
   const connecting = connectingTeamId === teamId;
 
@@ -54,77 +50,44 @@ export default function TeamEmailAccountsPage() {
     return () => {
       cancelled = true;
     };
-  }, [teamId]);
+  }, [teamId, reloadToken]);
+
+  const connectButton = canConnect ? (
+    <Button size="sm" disabled={connecting} onClick={() => connectMailbox(teamId)}>
+      <Plus className="mr-2 h-4 w-4" />
+      {connecting ? "Connecting…" : "Connect mailbox"}
+    </Button>
+  ) : null;
 
   return (
-    <div className="space-y-4">
-      <TeamTabNav
-        teamId={teamId}
-        rightSlot={
-          canConnect ? (
-            <Button size="sm" disabled={connecting} onClick={() => connectMailbox(teamId)}>
-              <Plus className="mr-2 h-4 w-4" />
-              {connecting ? "Connecting…" : "Connect mailbox"}
-            </Button>
-          ) : null
-        }
-      />
+    <div className="space-y-6">
+      <TeamTabNav teamId={teamId} rightSlot={connectButton} />
 
       <LimitReachedHint feature="mailbox_limit" />
       <BillingErrorMessage error={connectError} />
-
-      {canManageInvites && <MailboxInvitePanel teamId={teamId} />}
 
       {isLoading ? (
         <LoadingState />
       ) : loadError ? (
         <ErrorCard message={loadError} />
-      ) : accounts.length === 0 ? (
-        <EmptyState />
       ) : (
-        <Card>
-          <CardContent className="px-0">
-            <ul className="divide-y">
-              {accounts.map((account) => (
-                <AccountRow key={account.id} account={account} teamId={teamId} />
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <MailboxesSection
+          accounts={accounts}
+          teams={[{ id: teamId }]}
+          canManage={canManage}
+          myEmail={user?.email}
+          onRemoved={() => setReloadToken((token) => token + 1)}
+          foldersHref={(account) => `/teams/${teamId}/email-accounts/${account.id}/folders`}
+          emptyAction={canConnect ? (
+            <button type="button" onClick={() => connectMailbox(teamId)} className="text-primary hover:underline">
+              Connect one
+            </button>
+          ) : null}
+        />
       )}
-    </div>
-  );
-}
 
-function AccountRow({ account, teamId }: { account: EmailAccount; teamId: string }) {
-  const isMicrosoft = account.provider === "microsoft";
-  return (
-    <li>
-      <Link
-        href={`/teams/${teamId}/email-accounts/${account.id}/folders`}
-        className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40"
-      >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted">
-          <Mail className="h-4 w-4 text-muted-foreground" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{account.emailAddress}</p>
-          <div className="mt-0.5 flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px]">
-              {isMicrosoft ? "Outlook" : "Gmail"}
-            </Badge>
-            {!isMicrosoft && (
-              <span className="text-xs text-muted-foreground">Folder selection unavailable</span>
-            )}
-          </div>
-        </div>
-        <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-          <FolderTreeIcon className="h-3.5 w-3.5" />
-          Manage folders
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-      </Link>
-    </li>
+      {canManage && <MailboxInvitePanel teamId={teamId} />}
+    </div>
   );
 }
 
@@ -158,20 +121,4 @@ function useTeamRole(teamId: string): TeamRole | null {
     return () => { cancelled = true; };
   }, [teamId]);
   return role;
-}
-
-function EmptyState() {
-  return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-          <Mail className="h-6 w-6 text-muted-foreground" />
-        </div>
-        <h3 className="text-sm font-medium">No mailbox connected</h3>
-        <p className="text-sm text-muted-foreground">
-          Connect an Outlook mailbox to start tracking coverage.
-        </p>
-      </CardContent>
-    </Card>
-  );
 }

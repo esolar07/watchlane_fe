@@ -20,6 +20,7 @@ import {
   WorkspaceSummary,
   WorkspaceDetail,
   WorkspaceMember,
+  WorkspaceMemberRow,
   AssignableWorkspaceRole,
 } from "@/types/workspace";
 import { Entitlements } from "@/types/entitlements";
@@ -89,22 +90,6 @@ export function updateMe(payload: { name: string }): Promise<MeResponse> {
   return apiRequest<MeResponse>("/api/me", { method: "PATCH", body: payload });
 }
 
-export interface OnboardingPayload {
-  workspaceName: string;
-  teamName: string;
-  profileName?: string;
-}
-
-export interface OnboardingResponse {
-  user: MeResponse;
-  workspace: WorkspaceSummary;
-  team: TeamDetail;
-}
-
-export function completeOnboarding(payload: OnboardingPayload): Promise<OnboardingResponse> {
-  return apiRequest<OnboardingResponse>("/api/onboarding", { method: "POST", body: payload });
-}
-
 export function getDashboardSummary(): Promise<DashboardSummary> {
   return apiRequest<DashboardSummary>("/api/dashboard/summary");
 }
@@ -126,8 +111,15 @@ export function updateTeam(teamId: string, payload: UpdateTeamPayload): Promise<
   });
 }
 
+/** POST /api/teams reads the settings as top-level fields (unlike PUT, which takes `settings`). */
 export function createTeam(payload: CreateTeamPayload): Promise<Team> {
-  return apiRequest<Team>("/api/teams", { method: "POST", scope: "workspace", body: payload });
+  const body = { name: payload.name, ...payload.settings };
+  return apiRequest<Team>("/api/teams", { method: "POST", scope: "workspace", body });
+}
+
+/** Targets a specific workspace instead of the active one. */
+function workspaceHeader(workspaceId: string | undefined): Record<string, string> | undefined {
+  return workspaceId ? { [WORKSPACE_HEADER_NAME]: workspaceId } : undefined;
 }
 
 export function regenerateInviteCode(teamId: string): Promise<TeamDetail> {
@@ -162,12 +154,16 @@ export async function getAuthUrls(): Promise<{ microsoft: string; google: string
   return response.json();
 }
 
-export function getAggregateDashboard(params: {
-  startDate: string;
-  endDate: string;
-}): Promise<AggregateDashboard> {
+/**
+ * KPIs for the active workspace (sent as X-Workspace-Id). The backend answers 403 for a
+ * workspace where the user has no team, and covers every workspace when no header is sent.
+ */
+export function getAggregateDashboard(
+  params: { startDate: string; endDate: string },
+  { allWorkspaces = false }: { allWorkspaces?: boolean } = {},
+): Promise<AggregateDashboard> {
   const query = new URLSearchParams(params).toString();
-  return apiRequest<AggregateDashboard>(`/api/dashboard/aggregate?${query}`);
+  return apiRequest<AggregateDashboard>(`/api/dashboard/aggregate?${query}`, { scope: allWorkspaces ? "none" : "workspace" });
 }
 
 /** Per-team compliance and thread counts for a period. Covers every team the user belongs to. */
@@ -242,6 +238,11 @@ export async function getEmailAccountFolders(
   return { folders: unwrapList<EmailFolder>(body, "folders", "data") };
 }
 
+/** Disconnects a mailbox. Allowed for team owners/admins and the mailbox's own user. */
+export function removeEmailAccount(accountId: string): Promise<void> {
+  return apiRequest<void>(`/api/email-accounts/${accountId}`, { method: "DELETE" });
+}
+
 export function setFolderMonitored(
   folderId: string,
   monitored: boolean | null,
@@ -293,34 +294,38 @@ export function updateCurrentWorkspace(name: string): Promise<WorkspaceDetail> {
   });
 }
 
-export function listWorkspaceMembers(): Promise<{ members: WorkspaceMember[] }> {
-  return apiRequest<{ members: WorkspaceMember[] }>("/api/workspaces/current/members", {
-    scope: "workspace",
-  });
+/** Members of the active workspace, or of `workspaceId`. The owner is not included. */
+function toWorkspaceMember(row: WorkspaceMemberRow): WorkspaceMember {
+  return { id: row.id, userId: row.userId, role: row.role, name: row.user?.name ?? null, email: row.user?.email ?? "" };
 }
 
-export function addWorkspaceMember(
-  userId: string,
-  role?: AssignableWorkspaceRole,
-): Promise<WorkspaceMember> {
-  return apiRequest<WorkspaceMember>("/api/workspaces/current/members", {
+export async function listWorkspaceMembers(workspaceId?: string): Promise<{ members: WorkspaceMember[] }> {
+  const raw = await apiRequest<{ members: WorkspaceMemberRow[] }>("/api/workspaces/current/members", {
+    scope: "workspace",
+    extraHeaders: workspaceHeader(workspaceId),
+  });
+  return { members: (raw.members ?? []).map(toWorkspaceMember) };
+}
+
+/** Adds someone by email (the backend creates a placeholder user if they haven't signed up). */
+export function addWorkspaceMember(email: string, role?: AssignableWorkspaceRole): Promise<unknown> {
+  return apiRequest<unknown>("/api/workspaces/current/members", {
     method: "POST",
     scope: "workspace",
-    body: { userId, role },
+    body: { email, role },
   });
 }
 
-export function updateWorkspaceMemberRole(
-  memberId: string,
-  role: AssignableWorkspaceRole,
-): Promise<WorkspaceMember> {
-  return apiRequest<WorkspaceMember>(`/api/workspaces/current/members/${memberId}`, {
+/** memberId is the membership row id (WorkspaceMember.id). */
+export function updateWorkspaceMemberRole(memberId: string, role: AssignableWorkspaceRole): Promise<unknown> {
+  return apiRequest<unknown>(`/api/workspaces/current/members/${memberId}`, {
     method: "PATCH",
     scope: "workspace",
     body: { role },
   });
 }
 
+/** memberId is the membership row id (WorkspaceMember.id). */
 export function removeWorkspaceMember(memberId: string): Promise<void> {
   return apiRequest<void>(`/api/workspaces/current/members/${memberId}`, {
     method: "DELETE",
@@ -364,10 +369,11 @@ export async function getPlans(): Promise<Plan[]> {
   return raw.plans ?? [];
 }
 
-export async function getEntitlements(): Promise<Entitlements> {
+/** Entitlements of the active workspace, or of `workspaceId`. */
+export async function getEntitlements(workspaceId?: string): Promise<Entitlements> {
   const raw = await apiRequest<Entitlements & { usage?: Partial<Entitlements["usage"]> & { orgs_used?: number } }>(
     "/api/entitlements",
-    { scope: "workspace" },
+    { scope: "workspace", extraHeaders: workspaceHeader(workspaceId) },
   );
   return {
     ...raw,

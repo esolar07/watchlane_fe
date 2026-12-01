@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import type { ReactNode } from "react";
 
 /** Pages that always render in light mode, whatever the user picked. */
-const LIGHT_ONLY_PATHS = ["/login", "/signup"];
+const LIGHT_ONLY_PATHS = ["/login", "/signup", "/onboarding"];
 
 function forcedThemeFor(pathname: string | null): string | undefined {
   const isLightOnly = LIGHT_ONLY_PATHS.some((path) => pathname === path || pathname?.startsWith(`${path}/`));

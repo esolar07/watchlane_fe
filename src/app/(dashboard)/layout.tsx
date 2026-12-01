@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@/components/Layout";
 import { useAuth } from "@/components/AuthProvider";
 import { PlanGate } from "@/components/PlanGate";
+import { useWorkspace } from "@/hooks/useWorkspace";
+
+// Pages a user without any workspace can still open (e.g. to upgrade after the trial).
+const NO_WORKSPACE_PATHS = ["/pricing", "/profile", "/help"];
 
 export default function DashboardLayout({
   children,
@@ -12,14 +16,21 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const { workspaces, isLoading: workspacesLoading, error: workspacesError } = useWorkspace();
   const router = useRouter();
+  const pathname = usePathname();
+  // New accounts have no workspace yet: their next step is creating one.
+  const needsOnboarding =
+    isAuthenticated && !workspacesLoading && !workspacesError && workspaces.length === 0 &&
+    !NO_WORKSPACE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) router.push("/login");
-  }, [isAuthenticated, isLoading, router]);
+    else if (needsOnboarding) router.replace("/onboarding");
+  }, [isAuthenticated, isLoading, needsOnboarding, router]);
 
-  if (isLoading) return <FullScreenSpinner />;
+  if (isLoading || (isAuthenticated && workspacesLoading) || needsOnboarding) return <FullScreenSpinner />;
   if (!isAuthenticated) return null;
 
   return (

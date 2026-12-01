@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { complianceColor } from "@/components/coverage-metrics";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import type { MailboxCounts } from "@/hooks/useWorkspaceMailboxes";
 import { cn } from "@/lib/utils";
 import type { CoverageMetrics } from "@/types/dashboard";
@@ -16,15 +19,23 @@ function mailboxLine(count: number | null | undefined): string {
   return `${count} ${count === 1 ? "mailbox" : "mailboxes"} connected`;
 }
 
+interface CoverageTeam {
+  id: string;
+  name: string;
+  workspaceId?: string;
+}
+
 interface TeamCoverageCardProps {
-  teams: { id: string; name: string }[];
+  teams: CoverageTeam[];
   coverage: CoverageMetrics[];
   mailboxCounts: MailboxCounts;
   periodLabel: string;
+  /** Set in "All workspaces": rows then show "Workspace · N mailboxes connected". */
+  workspaceNames?: Record<string, string>;
 }
 
 /** One row per team: connected mailboxes, compliance bar and % for the selected period. */
-export function TeamCoverageCard({ teams, coverage, mailboxCounts, periodLabel }: TeamCoverageCardProps) {
+export function TeamCoverageCard({ teams, coverage, mailboxCounts, periodLabel, workspaceNames }: TeamCoverageCardProps) {
   const coverageByTeam = new Map(coverage.map((row) => [row.teamId, row]));
   return (
     <section className="rounded-xl border bg-card text-card-foreground">
@@ -39,20 +50,32 @@ export function TeamCoverageCard({ teams, coverage, mailboxCounts, periodLabel }
       </header>
       <ul className="divide-y">
         {teams.map((team) => (
-          <TeamRow key={team.id} team={team} metrics={coverageByTeam.get(team.id)} mailboxCount={mailboxCounts[team.id]} />
+          <TeamRow
+            key={team.id}
+            team={team}
+            metrics={coverageByTeam.get(team.id)}
+            mailboxCount={mailboxCounts[team.id]}
+            workspaceName={team.workspaceId ? workspaceNames?.[team.workspaceId] : undefined}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function TeamRow({ team, metrics, mailboxCount }: {
-  team: { id: string; name: string };
+function TeamRow({ team, metrics, mailboxCount, workspaceName }: {
+  team: CoverageTeam;
   metrics: CoverageMetrics | undefined;
   mailboxCount: number | null | undefined;
+  workspaceName?: string;
 }) {
+  const { activeWorkspace, selectWorkspace } = useWorkspace();
   const hasThreads = Boolean(metrics && metrics.totalInbound > 0);
   const percent = metrics?.compliancePercent ?? 0;
+  // Team pages are workspace-scoped: opening a team from another workspace makes that workspace active.
+  function openTeam() {
+    if (team.workspaceId && team.workspaceId !== activeWorkspace?.id) selectWorkspace(team.workspaceId, { keepAllWorkspaces: true });
+  }
   return (
     <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-4 hover:bg-accent sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_4.5rem_auto]">
       <div className="flex min-w-0 items-center gap-3">
@@ -61,7 +84,9 @@ function TeamRow({ team, metrics, mailboxCount }: {
         </span>
         <div className="min-w-0">
           <p className="truncate font-medium">{team.name}</p>
-          <p className="truncate text-sm text-muted-foreground">{mailboxLine(mailboxCount)}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {workspaceName ? `${workspaceName} · ${mailboxLine(mailboxCount)}` : mailboxLine(mailboxCount)}
+          </p>
         </div>
       </div>
       <div className="col-span-2 row-start-2 space-y-1.5 sm:col-span-1 sm:row-start-auto">
@@ -75,7 +100,7 @@ function TeamRow({ team, metrics, mailboxCount }: {
       <p className={cn("text-right font-mono font-semibold tabular-nums", hasThreads ? complianceColor(percent) : "text-muted-foreground")}>
         {hasThreads ? `${percent.toFixed(1)}%` : "—"}
       </p>
-      <Link href={`/teams/${team.id}/operational`} className="inline-flex items-center gap-1 justify-self-end text-sm text-muted-foreground hover:text-foreground" aria-label={`View ${team.name}`}>
+      <Link href={`/teams/${team.id}/operational`} onClick={openTeam} className="inline-flex items-center gap-1 justify-self-end text-sm text-muted-foreground hover:text-foreground" aria-label={`View ${team.name}`}>
         View <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </li>

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  Building2,
   Building,
   Settings,
   HelpCircle,
@@ -20,12 +19,12 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { triggerSync } from "@/services/api";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Workspaces", href: "/workspace", icon: Building },
-  { label: "Teams", href: "/teams", icon: Building2 },
   { label: "Profile", href: "/profile", icon: UserCircle2 },
   { label: "Settings", href: "/settings", icon: Settings },
   { label: "Help", href: "/help", icon: HelpCircle },
@@ -104,6 +103,10 @@ export function Sidebar({
           >
             <X className="h-4 w-4" />
           </Button>
+        </div>
+
+        <div className={cn("mt-4 px-3", collapsed && !mobileOpen && "md:flex md:justify-center")}>
+          <WorkspaceSwitcher collapsed={collapsed && !mobileOpen} />
         </div>
 
         <nav className="mt-4 flex flex-1 flex-col gap-1 px-3">

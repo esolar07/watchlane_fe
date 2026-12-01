@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertOctagon, Building2, Lock, Mail, Plus, RefreshCw, Users } from "lucide-react";
 import { BillingErrorMessage } from "@/components/BillingNotice";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,14 +21,22 @@ import { useDashboardPeriod, type PeriodData } from "@/hooks/useDashboardPeriod"
 import { useWorkspaceMailboxes, workspaceHasNoMailboxes } from "@/hooks/useWorkspaceMailboxes";
 import { canComparePrevious, presetRangeLabel, previousPeriodLabel, type DatePreset } from "@/lib/date-presets";
 import { cn, formatMinutes } from "@/lib/utils";
+import { createFirstTeam } from "@/lib/workspace/create";
 
 export default function DashboardPage() {
-  const { teams, mailboxCounts, isLoading: teamsLoading } = useWorkspaceMailboxes();
+  const { viewingAllWorkspaces, workspaces, activeWorkspace } = useWorkspace();
+  // Owners/admins of a workspace with no team can still start connecting (the team is created on click).
+  const canCreateFirstTeam = !viewingAllWorkspaces && (activeWorkspace?.role === "OWNER" || activeWorkspace?.role === "ADMIN");
+  const { teams, mailboxCounts, isLoading: teamsLoading } = useWorkspaceMailboxes({ allWorkspaces: viewingAllWorkspaces });
   const { entitlements } = useEntitlements();
   const [datePreset, setDatePreset] = useState<DatePreset>("7d");
   const teamIds = useMemo(() => teams.map((team) => team.id), [teams]);
   const comparePrevious = canComparePrevious(datePreset, entitlements?.features.history_days ?? null);
-  const period = useDashboardPeriod(datePreset, teamIds, comparePrevious);
+  const period = useDashboardPeriod(datePreset, teamIds, comparePrevious, viewingAllWorkspaces);
+  // In "All workspaces", each team row says which workspace it belongs to.
+  const workspaceNames = viewingAllWorkspaces
+    ? Object.fromEntries(workspaces.map((workspace) => [workspace.id, workspace.name]))
+    : undefined;
   const perTeam = useAllOperationalDashboards(teams);
   const hasMailboxes = !teamsLoading && teams.length > 0 && !workspaceHasNoMailboxes(mailboxCounts);
 
@@ -48,10 +57,10 @@ export default function DashboardPage() {
       />
       {teamsLoading || (period.isLoading && !period.current) ? (
         <LoadingState />
-      ) : teams.length === 0 ? (
+      ) : teams.length === 0 && !canCreateFirstTeam ? (
         <EmptyOrgsState />
       ) : !hasMailboxes ? (
-        <NoMailboxState teams={teams} />
+        <NoMailboxState teams={teams} workspaceName={activeWorkspace?.name ?? "My team"} />
       ) : period.error ? (
         <ErrorBanner message={period.error} />
       ) : period.current ? (
@@ -63,6 +72,7 @@ export default function DashboardPage() {
                 teams={teams}
                 coverage={period.current.coverage}
                 mailboxCounts={mailboxCounts}
+                workspaceNames={workspaceNames}
                 periodLabel={presetRangeLabel(datePreset)}
               />
               <SnapshotBreakdown
@@ -93,7 +103,7 @@ interface DashboardHeaderProps {
 }
 
 function DashboardHeader({ datePreset, onDatePresetChange, onRefresh, isRefreshing, teams, showControls }: DashboardHeaderProps) {
-  const { activeWorkspace } = useWorkspace();
+  const { activeWorkspace, viewingAllWorkspaces } = useWorkspace();
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -101,7 +111,9 @@ function DashboardHeader({ datePreset, onDatePresetChange, onRefresh, isRefreshi
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             SLA performance across{" "}
-            <span className="font-medium text-foreground">{activeWorkspace?.name ?? "all teams"}</span>
+            <span className="font-medium text-foreground">
+              {viewingAllWorkspaces ? "all workspaces" : activeWorkspace?.name ?? "all teams"}
+            </span>
             {showControls && <> · {presetRangeLabel(datePreset).toLowerCase()}</>}
           </p>
         </div>
@@ -292,10 +304,45 @@ function MicrosoftLogo() {
 /**
  * First-run state. With one team, "Continue with Microsoft" connects straight into it and
  * "Invite team" opens that team's mailbox invites; with several, both go to the teams list.
+ * A workspace with no team yet (e.g. created before workspaces came with one) gets its first
+ * team created on click, since mailboxes connect into a team.
  */
-function NoMailboxState({ teams }: { teams: { id: string }[] }) {
+function NoMailboxState({ teams, workspaceName }: { teams: { id: string }[]; workspaceName: string }) {
+  const router = useRouter();
   const { connectingTeamId, connectError, connectMailbox } = useConnectMailbox();
+  const [preparing, setPreparing] = useState(false);
+  const [prepareError, setPrepareError] = useState<unknown>(null);
   const onlyTeamId = teams.length === 1 ? teams[0].id : null;
+
+  /** The team to act on: the only team, a newly created first team, or null (several teams). */
+  async function resolveTeamId(): Promise<string | null> {
+    if (onlyTeamId) return onlyTeamId;
+    if (teams.length > 1) return null;
+    setPreparing(true);
+    setPrepareError(null);
+    try {
+      return (await createFirstTeam(workspaceName)).id;
+    } catch (caught) {
+      setPrepareError(caught);
+      throw caught;
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  async function handleConnect() {
+    const teamId = await resolveTeamId().catch(() => undefined);
+    if (teamId) connectMailbox(teamId);
+    else if (teamId === null) router.push("/teams");
+  }
+
+  async function handleInvite() {
+    const teamId = await resolveTeamId().catch(() => undefined);
+    if (teamId) router.push(`/teams/${teamId}/email-accounts`);
+    else if (teamId === null) router.push("/teams");
+  }
+
+  const busy = preparing || connectingTeamId !== null;
   return (
     <div className="space-y-6">
       <PlaceholderKpis />
@@ -312,24 +359,16 @@ function NoMailboxState({ teams }: { teams: { id: string }[] }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {onlyTeamId ? (
-              <Button onClick={() => connectMailbox(onlyTeamId)} disabled={connectingTeamId !== null}>
-                <MicrosoftLogo />
-                {connectingTeamId ? "Redirecting…" : "Continue with Microsoft"}
-              </Button>
-            ) : (
-              <Button asChild>
-                <Link href="/teams"><MicrosoftLogo />Continue with Microsoft</Link>
-              </Button>
-            )}
-            <Button asChild variant="outline">
-              <Link href={onlyTeamId ? `/teams/${onlyTeamId}/email-accounts` : "/teams"}>
-                <Users className="h-4 w-4" aria-hidden="true" />
-                Invite team
-              </Link>
+            <Button onClick={handleConnect} disabled={busy}>
+              <MicrosoftLogo />
+              {connectingTeamId ? "Redirecting…" : "Continue with Microsoft"}
+            </Button>
+            <Button variant="outline" onClick={handleInvite} disabled={busy}>
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Invite team
             </Button>
           </div>
-          <BillingErrorMessage error={connectError} />
+          <BillingErrorMessage error={connectError ?? prepareError} />
           <p className="text-xs text-muted-foreground">Read-only access · Watchlane never sends or changes email</p>
         </CardContent>
       </Card>

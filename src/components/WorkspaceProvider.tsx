@@ -21,8 +21,35 @@ interface WorkspaceContextValue {
   activeWorkspace: WorkspaceSummary | null;
   isLoading: boolean;
   error: string | null;
-  selectWorkspace: (workspaceId: string) => void;
+  /** keepAllWorkspaces: change the active workspace without leaving the dashboard's "All workspaces" view. */
+  selectWorkspace: (workspaceId: string, options?: { keepAllWorkspaces?: boolean }) => void;
+  /**
+   * Dashboard-only "All workspaces" view. The active workspace stays set (every other page is
+   * workspace-scoped); the dashboard reads this flag and loads every workspace's teams instead.
+   * Only true when the user has more than one workspace.
+   */
+  viewingAllWorkspaces: boolean;
+  selectAllWorkspaces: () => void;
   refetch: () => Promise<void>;
+}
+
+const ALL_WORKSPACES_STORAGE_KEY = "watchlane.dashboardAllWorkspaces";
+
+function readAllWorkspacesPreference(): boolean {
+  try {
+    return window.localStorage.getItem(ALL_WORKSPACES_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeAllWorkspacesPreference(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(ALL_WORKSPACES_STORAGE_KEY, "1");
+    else window.localStorage.removeItem(ALL_WORKSPACES_STORAGE_KEY);
+  } catch {
+    // Storage blocked: the choice lasts until reload.
+  }
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -42,12 +69,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [activeWorkspaceIdState, setActiveIdState] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [allWorkspacesChosen, setAllWorkspacesChosen] = useState(false);
 
   const applyWorkspaces = useCallback((fetched: WorkspaceSummary[]) => {
     setWorkspaces(fetched);
     const next = chooseInitialWorkspace(fetched, getActiveWorkspaceId());
     setActiveWorkspaceId(next);
     setActiveIdState(next);
+    setAllWorkspacesChosen(readAllWorkspacesPreference());
   }, []);
 
   const loadWorkspaces = useCallback(async () => {
@@ -79,9 +108,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     loadWorkspaces();
   }, [isAuthenticated, isAuthLoading, loadWorkspaces, resetWorkspaces]);
 
-  const selectWorkspace = useCallback((workspaceId: string) => {
+  const selectWorkspace = useCallback((workspaceId: string, options?: { keepAllWorkspaces?: boolean }) => {
     setActiveWorkspaceId(workspaceId);
     setActiveIdState(workspaceId);
+    if (options?.keepAllWorkspaces) return;
+    setAllWorkspacesChosen(false);
+    writeAllWorkspacesPreference(false);
+  }, []);
+
+  const selectAllWorkspaces = useCallback(() => {
+    setAllWorkspacesChosen(true);
+    writeAllWorkspacesPreference(true);
   }, []);
 
   const activeWorkspace =
@@ -95,6 +132,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         isLoading,
         error,
         selectWorkspace,
+        viewingAllWorkspaces: allWorkspacesChosen && workspaces.length > 1,
+        selectAllWorkspaces,
         refetch: loadWorkspaces,
       }}
     >

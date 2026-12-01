@@ -2,17 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronsUpDown, Plus, Loader2, Lock } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Asterisk, Check, ChevronDown, Loader2, Lock, Plus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -24,29 +23,79 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { useEntitlements } from "@/hooks/useEntitlements";
-import { createWorkspace } from "@/services/api";
+import { useMe } from "@/hooks/useMe";
+import { usePlans } from "@/hooks/usePlans";
+import { createWorkspaceWithFirstTeam } from "@/lib/workspace/create";
 import { BillingErrorMessage } from "@/components/BillingNotice";
+import { findPlan, firstPlanAllowingMultiple, planLimit } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import type { WorkspaceRole, WorkspaceSummary } from "@/types/workspace";
 
 interface WorkspaceSwitcherProps {
   collapsed?: boolean;
 }
 
+export interface WorkspaceAllowance {
+  /** Workspaces the user owns (what the server's workspace_limit counts). */
+  owned: number;
+  /** null = unlimited; undefined = not known yet (plans still loading or no plan). */
+  limit: number | null | undefined;
+  canCreate: boolean;
+  /** Plan to suggest when the user's plan allows only one workspace. */
+  upgradePlanName?: string;
+}
+
+/**
+ * Workspace creation follows the user's own plan (they become the owner), not the plan of
+ * the workspace they're viewing. The server enforces the same limit and returns 403 past it.
+ */
+export function useWorkspaceAllowance(workspaces: WorkspaceSummary[]): WorkspaceAllowance {
+  const { user } = useMe();
+  const { plans } = usePlans();
+  const owned = workspaces.filter((workspace) => workspace.ownerUserId === user?.id).length;
+  const plan = findPlan(plans, user?.currentPlan?.slug);
+  const limit = plan ? planLimit(plan, "workspace_limit") : user && !user.currentPlan ? 0 : undefined;
+  const canCreate = limit === null || (limit !== undefined && owned < limit);
+  const upgrade = firstPlanAllowingMultiple(plans, "workspace_limit");
+  return { owned, limit, canCreate, upgradePlanName: upgrade?.name };
+}
+
+const ROLE_LABEL: Record<WorkspaceRole, string> = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" };
+
+function WorkspaceTile({ name, all, className }: { name: string; all?: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/12 text-xs font-semibold text-primary", className)}
+    >
+      {all ? <Asterisk className="h-3.5 w-3.5" /> : name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+const ALL_WORKSPACES_LABEL = "All workspaces";
+
 export function WorkspaceSwitcher({ collapsed = false }: WorkspaceSwitcherProps) {
-  const { workspaces, activeWorkspace, isLoading, selectWorkspace, refetch } = useWorkspace();
-  const { isWithinLimit, isAtLimit } = useEntitlements();
+  const { workspaces, activeWorkspace, isLoading, selectWorkspace, viewingAllWorkspaces, selectAllWorkspaces, refetch } = useWorkspace();
+  const allowance = useWorkspaceAllowance(workspaces);
   const [createOpen, setCreateOpen] = useState(false);
-  // Backend doesn't report workspaces_used yet, so this reads 0 and may allow an attempt the
-  // server rejects with 403; that error is shown in the dialog.
-  const canCreateWorkspace = isWithinLimit("workspace_limit");
-  const showWorkspaceUpgrade = isAtLimit("workspace_limit");
+  const pathname = usePathname();
+  const router = useRouter();
+  // "All workspaces" is a dashboard view; every other page works on the active workspace.
+  const onDashboard = pathname === "/dashboard";
+  const showingAll = viewingAllWorkspaces && onDashboard;
+  const canViewAll = workspaces.length > 1;
+
+  function chooseAllWorkspaces() {
+    selectAllWorkspaces();
+    if (!onDashboard) router.push("/dashboard");
+  }
 
   if (isLoading && !activeWorkspace) return <SwitcherSkeleton collapsed={collapsed} />;
   if (!activeWorkspace) {
     return (
       <CreateFirstWorkspace
-        canCreate={canCreateWorkspace}
+        canCreate={allowance.canCreate}
         createOpen={createOpen}
         setCreateOpen={setCreateOpen}
         onCreated={refetch}
@@ -59,59 +108,50 @@ export function WorkspaceSwitcher({ collapsed = false }: WorkspaceSwitcherProps)
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="ghost"
+            variant="outline"
+            aria-label={`Workspace: ${showingAll ? ALL_WORKSPACES_LABEL : activeWorkspace.name}. Switch workspace`}
             className={cn(
-              "w-full justify-between gap-2 bg-sidebar-accent/40 text-sidebar-foreground hover:bg-sidebar-accent/60",
-              collapsed && "h-9 w-9 p-0",
+              "h-11 w-full justify-between gap-2 bg-background px-2.5 text-sidebar-foreground",
+              collapsed && "h-9 w-9 justify-center p-0",
             )}
           >
-            {collapsed ? (
-              <span className="text-sm font-semibold">
-                {activeWorkspace.name.slice(0, 1).toUpperCase()}
-              </span>
-            ) : (
-              <SwitcherLabel workspaceName={activeWorkspace.name} isOwner={activeWorkspace.role === "OWNER"} />
-            )}
-            {!collapsed && <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-60" />}
+            <span className="flex min-w-0 items-center gap-2.5">
+              <WorkspaceTile name={activeWorkspace.name} all={showingAll} />
+              {!collapsed && <span className="truncate text-sm font-medium">{showingAll ? ALL_WORKSPACES_LABEL : activeWorkspace.name}</span>}
+            </span>
+            {!collapsed && <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-[240px]">
-          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+        <DropdownMenuContent align="start" className="w-72 p-1.5">
+          {canViewAll && (
+            <>
+              <DropdownMenuItem onSelect={chooseAllWorkspaces} className="gap-3 py-2">
+                <WorkspaceTile name="" all className="h-8 w-8" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{ALL_WORKSPACES_LABEL}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">Dashboard overview</span>
+                </span>
+                {showingAll && <Check className="h-4 w-4 shrink-0 text-primary" aria-label="Current view" />}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           {workspaces.map((workspace) => (
             <DropdownMenuItem
               key={workspace.id}
               onSelect={() => selectWorkspace(workspace.id)}
-              className="flex items-center justify-between gap-2"
+              className="gap-3 py-2"
             >
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">{workspace.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {workspace.role === "OWNER" ? "Owner" : workspace.role}
-                </span>
-              </div>
-              {workspace.id === activeWorkspace.id && <Check className="h-4 w-4 text-primary" />}
+              <WorkspaceTile name={workspace.name} className="h-8 w-8" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{workspace.name}</span>
+                <span className="block font-mono text-xs text-muted-foreground">{ROLE_LABEL[workspace.role] ?? workspace.role}</span>
+              </span>
+              {!showingAll && workspace.id === activeWorkspace.id && <Check className="h-4 w-4 shrink-0 text-primary" aria-label="Current workspace" />}
             </DropdownMenuItem>
           ))}
-          {canCreateWorkspace && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setCreateOpen(true)} className="gap-2">
-                <Plus className="h-4 w-4" />
-                <span>Create workspace…</span>
-              </DropdownMenuItem>
-            </>
-          )}
-          {showWorkspaceUpgrade && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild className="gap-2 text-muted-foreground">
-                <Link href="/pricing">
-                  <Lock className="h-4 w-4" />
-                  <span>Upgrade for more workspaces</span>
-                </Link>
-              </DropdownMenuItem>
-            </>
-          )}
+          <DropdownMenuSeparator />
+          <NewWorkspaceItem allowance={allowance} onCreate={() => setCreateOpen(true)} />
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateWorkspaceDialog
@@ -126,12 +166,42 @@ export function WorkspaceSwitcher({ collapsed = false }: WorkspaceSwitcherProps)
   );
 }
 
-function SwitcherLabel({ workspaceName, isOwner }: { workspaceName: string; isOwner: boolean }) {
+function DashedTile({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
-      <span className="truncate text-sm font-medium">{workspaceName}</span>
-      {isOwner && <Badge variant="outline" className="text-[10px]">Owner</Badge>}
-    </div>
+    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-dashed border-border-strong text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+/** "New workspace · 2 of 3" when allowed; otherwise a locked row that links to plans. */
+function NewWorkspaceItem({ allowance, onCreate }: { allowance: WorkspaceAllowance; onCreate: () => void }) {
+  const { owned, limit, canCreate, upgradePlanName } = allowance;
+  const usage = limit === null || limit === undefined || limit === 0 ? null : `${owned} of ${limit}`;
+  if (canCreate) {
+    return (
+      <DropdownMenuItem onSelect={onCreate} className="gap-3 py-2">
+        <DashedTile><Plus className="h-4 w-4" /></DashedTile>
+        <span className="flex-1 text-sm font-medium">New workspace</span>
+        {usage && <span className="font-mono text-xs text-muted-foreground">{usage}</span>}
+      </DropdownMenuItem>
+    );
+  }
+  if (limit === undefined) return null; // plan not known yet
+  const atLimitOfMultiple = limit !== null && limit > 1;
+  const hint = atLimitOfMultiple
+    ? `Workspace limit reached · ${usage}`
+    : upgradePlanName ? `More workspaces on ${upgradePlanName}` : "Upgrade for more workspaces";
+  return (
+    <DropdownMenuItem asChild className="gap-3 py-2 text-muted-foreground">
+      <Link href="/pricing">
+        <DashedTile><Lock className="h-3.5 w-3.5" /></DashedTile>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-foreground">New workspace</span>
+          <span className="block truncate text-xs">{hint}</span>
+        </span>
+      </Link>
+    </DropdownMenuItem>
   );
 }
 
@@ -139,7 +209,7 @@ function SwitcherSkeleton({ collapsed }: { collapsed: boolean }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-md bg-sidebar-accent/30 px-3 py-2",
+        "flex h-11 items-center gap-2 rounded-md border px-3",
         collapsed && "h-9 w-9 justify-center p-0",
       )}
     >
@@ -184,7 +254,8 @@ interface CreateWorkspaceDialogProps {
   onCreated: (newWorkspaceId: string) => Promise<void> | void;
 }
 
-function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspaceDialogProps) {
+export function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspaceDialogProps) {
+  const { selectWorkspace } = useWorkspace();
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [createError, setCreateError] = useState<unknown>(null);
@@ -206,8 +277,9 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
     setSubmitting(true);
     setCreateError(null);
     try {
-      const created = await createWorkspace(trimmed);
-      await onCreated(created.id);
+      // Also creates its first team, so the dashboard opens on "Connect a mailbox".
+      const { workspaceId } = await createWorkspaceWithFirstTeam(trimmed, selectWorkspace);
+      await onCreated(workspaceId);
       handleClose(false);
     } catch (caught) {
       setCreateError(caught ?? "Failed to create workspace");
@@ -221,7 +293,7 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create workspace</DialogTitle>
-          <DialogDescription>Workspaces hold your teams.</DialogDescription>
+          <DialogDescription>Workspaces hold your teams and mailboxes. You&apos;ll be the owner.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-2">
@@ -249,4 +321,3 @@ function CreateWorkspaceDialog({ open, onOpenChange, onCreated }: CreateWorkspac
     </Dialog>
   );
 }
-

@@ -33,10 +33,13 @@ async function loadMailboxCounts(teams: TeamDetail[]): Promise<MailboxCounts> {
   return Object.fromEntries(teams.map((team, index) => [team.id, counts[index]]));
 }
 
+const ALL_WORKSPACES = "*";
+
+/** workspaceId "*" = every team the user belongs to, across workspaces. */
 async function fetchWorkspaceMailboxes(workspaceId: string | null): Promise<WorkspaceMailboxes> {
   if (!workspaceId) return NO_MAILBOXES;
   const allTeams = await getTeams().catch(() => []);
-  const teams = allTeams.filter((team) => team.workspaceId === workspaceId);
+  const teams = workspaceId === ALL_WORKSPACES ? allTeams : allTeams.filter((team) => team.workspaceId === workspaceId);
   return { teams, mailboxCounts: await loadMailboxCounts(teams) };
 }
 
@@ -62,9 +65,9 @@ function useLoadedMailboxes(workspaceId: string | null, enabled: boolean) {
  * Uses GET /api/email-accounts per team, which counts invite-link mailboxes (userId = null),
  * unlike `team.mailboxConnected`, which only reflects the current user's own mailbox.
  */
-export function useWorkspaceMailboxes() {
+export function useWorkspaceMailboxes({ allWorkspaces = false }: { allWorkspaces?: boolean } = {}) {
   const { activeWorkspace, isLoading: isWorkspaceLoading } = useWorkspace();
-  const workspaceId = activeWorkspace?.id ?? null;
+  const workspaceId = allWorkspaces ? ALL_WORKSPACES : activeWorkspace?.id ?? null;
   const { loaded, refetch } = useLoadedMailboxes(workspaceId, !isWorkspaceLoading);
   const isLoading = isWorkspaceLoading || loaded?.workspaceId !== workspaceId;
   return { ...(loaded?.data ?? NO_MAILBOXES), isLoading, refetch };
