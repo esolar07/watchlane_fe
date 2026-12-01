@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Clock, AlertTriangle, BarChart3, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthLayout, MicrosoftLogo } from "@/components/auth/AuthLayout";
+import { GmailWaitlist } from "@/components/auth/GmailWaitlist";
 import { useAuth } from "@/components/AuthProvider";
 import { getAuthUrls } from "@/services/api";
 
@@ -93,7 +94,11 @@ export default function SignupPage() {
       </p>
       <p className="mt-2 text-xs text-muted-foreground">We&apos;ll never post or send emails on your behalf.</p>
 
-      <div className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
+      <div className="mt-6">
+        <GmailWaitlist source="signup" />
+      </div>
+
+      <div className="mt-8 border-t border-border pt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-primary underline-offset-2 hover:underline">
           Sign in

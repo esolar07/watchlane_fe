@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthLayout, MicrosoftLogo } from "@/components/auth/AuthLayout";
+import { GmailWaitlist } from "@/components/auth/GmailWaitlist";
 import { ProductPreview } from "@/components/auth/ProductPreview";
 import { useAuth } from "@/components/AuthProvider";
 import { getAuthUrls } from "@/services/api";
@@ -89,7 +90,11 @@ function LoginContent() {
         )}
       </Button>
 
-      <div className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
+      <div className="mt-6">
+        <GmailWaitlist source="login" />
+      </div>
+
+      <div className="mt-8 border-t border-border pt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link href="/signup" className="font-medium text-primary underline-offset-2 hover:underline">
           Create one
