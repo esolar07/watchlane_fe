@@ -60,3 +60,19 @@ export function getPreviousRange(preset: DatePreset): DateRange {
 export function canComparePrevious(preset: DatePreset, historyDays: number | null): boolean {
   return historyDays === null || PRESET_DAYS[preset] * 2 <= historyDays;
 }
+
+/** Slices for trend sparklines: hours for today, then days or groups of days. */
+const TREND_SLICES: Record<DatePreset, number> = { today: 6, "7d": 7, "30d": 10, "90d": 9 };
+
+/** The selected range split into equal consecutive slices, oldest first. */
+export function getTrendBuckets(preset: DatePreset): DateRange[] {
+  const { startDate, endDate } = getDateRange(preset);
+  const start = new Date(startDate).getTime();
+  const end = Math.min(new Date(endDate).getTime(), Date.now());
+  const count = TREND_SLICES[preset];
+  const size = (end - start) / count;
+  return Array.from({ length: count }, (_, index) => ({
+    startDate: new Date(start + index * size).toISOString(),
+    endDate: new Date(start + (index + 1) * size - 1).toISOString(),
+  }));
+}

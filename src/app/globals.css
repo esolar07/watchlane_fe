@@ -47,10 +47,14 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --radius-sm: calc(var(--radius) - 4px);
+  /* 13px body text (tokens.css), shared by text-sm. */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.45;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Design system: cards 8px, controls 6px, larger surfaces 10–12px. */
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 2px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 }
@@ -58,7 +62,7 @@
 /* Light: white surfaces, light sidebar, Watchlane blue primary. */
 /* Light theme (design tokens.css). */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
   --background: oklch(0.99 0.003 250);          /* page background */
   --foreground: oklch(0.22 0.015 250);          /* text */
@@ -75,7 +79,7 @@
   /* Brand panel (signup hero), light: sidebar base, accent glows, hairline border. */
   --brand: oklch(0.985 0.004 250);              /* = light sidebar */
   --brand-foreground: oklch(0.22 0.015 250);
-  --brand-glow: oklch(0.5 0.18 264 / 0.14);     /* light accent (indigo) at 14% */
+  --brand-glow: oklch(0.5 0.18 264 / 0.1);      /* light accent-soft */
   --brand-border: oklch(0.91 0.006 250);
 
   --secondary: oklch(0.985 0.004 250);          /* nested surface */
@@ -181,8 +185,8 @@
 @utility brand-panel {
   background-color: var(--brand);
   background-image:
-    radial-gradient(ellipse 70% 55% at 0% 0%, var(--brand-glow), transparent),
-    radial-gradient(ellipse 70% 55% at 100% 100%, var(--brand-glow), transparent);
+    radial-gradient(circle at 18% 18%, var(--brand-glow) 0, transparent 50%),
+    radial-gradient(circle at 90% 92%, var(--brand-glow) 0, transparent 60%);
   border-right: 1px solid var(--brand-border);
 }
 
@@ -192,5 +196,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    font-feature-settings: "ss01", "cv11";
   }
 }

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { BillingErrorMessage } from "@/components/BillingNotice";
 import { ApiError, type ApiErrorCode } from "@/lib/errors";
+import { takeConnectingTeam } from "@/lib/mailbox-connect";
 
 const BILLING_ERROR_CODES: ApiErrorCode[] = ["TRIAL_EXPIRED", "SUBSCRIPTION_REQUIRED", "LIMIT_REACHED", "FEATURE_NOT_AVAILABLE"];
 
@@ -27,18 +28,20 @@ function readBillingError(params: URLSearchParams): ApiError | null {
   });
 }
 
-// OAuth success lands here. /teams refetches every team's mailboxes on mount.
+// OAuth success lands here, then opens the connected team's overview (or the Teams list).
 function MailboxRedirect() {
   const router = useRouter();
   const params = useSearchParams();
   const billingError = readBillingError(params);
   const connected = params.get("connected") === "true";
   const hasBillingError = billingError !== null;
+  const teamIdParam = params.get("teamId");
   useEffect(() => {
     if (hasBillingError) return;
+    const teamId = teamIdParam ?? takeConnectingTeam();
     if (connected) toast.success("Mailbox connected", { id: "mailbox-connected" });
-    router.replace("/teams");
-  }, [hasBillingError, connected, router]);
+    router.replace(teamId ? `/teams/${teamId}/operational` : "/teams");
+  }, [hasBillingError, connected, router, teamIdParam]);
   if (billingError) {
     return (
       <div className="w-full max-w-lg space-y-4">

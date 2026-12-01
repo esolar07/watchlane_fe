@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Search, LogOut, User, Menu } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -35,8 +37,8 @@ export function TopNav({ title, sidebarCollapsed, onMobileMenuOpen }: TopNavProp
   return (
     <header
       className={cn(
-        "fixed top-[var(--trial-bar-h,0px)] right-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-sm transition-all duration-300 md:px-6",
-        "left-0 md:left-[240px]",
+        "fixed top-[var(--trial-bar-h,0px)] right-0 z-20 flex h-12 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-sm transition-all duration-300 md:px-5",
+        "left-0 md:left-[220px]",
         sidebarCollapsed && "md:left-[68px]",
       )}
     >
@@ -51,7 +53,7 @@ export function TopNav({ title, sidebarCollapsed, onMobileMenuOpen }: TopNavProp
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+        <h1 className="text-[13px] font-medium text-foreground">{title}</h1>
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
@@ -85,9 +87,11 @@ export function TopNav({ title, sidebarCollapsed, onMobileMenuOpen }: TopNavProp
               <p className="text-xs text-muted-foreground">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="mr-2 h-4 w-4" />
-              Profile
+            <DropdownMenuItem asChild>
+              <Link href="/profile">
+                <User className="mr-2 h-4 w-4" />
+                Profile
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout}>

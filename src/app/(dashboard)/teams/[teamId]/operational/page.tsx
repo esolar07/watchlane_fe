@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTeamDashboard } from "@/hooks/useTeamDashboard";
-import { ActivityFeed } from "@/components/activity-feed";
+import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { NeedsAttentionKpis } from "@/components/needs-attention-kpis";
 import { TeamPerformanceTile } from "@/components/team-performance-tile";
 import { TeamThreadTable } from "@/components/team-thread-table";
@@ -81,8 +81,8 @@ function PageHeader({
           <Building2 className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {teamName ?? "Operational"}
+          <h1 className="text-[21px] font-semibold tracking-[-0.02em]">
+            {teamName ?? "Overview"}
           </h1>
           <p className="text-sm text-muted-foreground">
             Live snapshot
@@ -149,7 +149,7 @@ function DashboardBody({
       <TeamThreadTable threads={data.threads} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <ActivityFeed items={data.activity} />
+          <RecentActivityCard activity={data.activity.map((item) => ({ item }))} maxItems={50} />
         </div>
         <TeamPerformanceTile
           performance={data.performance}

@@ -6,7 +6,7 @@ import { Activity, BarChart3, Mail, Settings, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
-  { label: "Operational", href: "operational", icon: Activity },
+  { label: "Overview", href: "operational", icon: Activity },
   { label: "Performance", href: "performance", icon: BarChart3 },
   { label: "Rules", href: "rules", icon: ShieldAlert },
   { label: "Email accounts", href: "email-accounts", icon: Mail },
@@ -37,9 +37,9 @@ export function TeamTabNav({
               key={tab.label}
               href={href}
               className={cn(
-                "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+                "-mb-px flex items-center gap-2 border-b-[1.5px] px-3 py-2 text-[13px] font-medium transition-colors",
                 isActive
-                  ? "border-primary text-primary"
+                  ? "border-foreground text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >

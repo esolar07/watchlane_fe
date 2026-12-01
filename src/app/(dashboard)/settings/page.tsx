@@ -26,11 +26,11 @@ function Section({ title, description, action, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card text-card-foreground">
-      <header className="flex items-start justify-between gap-4 border-b px-6 py-4">
+    <section className="overflow-hidden rounded-lg border bg-card text-card-foreground">
+      <header className="flex items-start justify-between gap-4 border-b px-4 py-3.5">
         <div>
-          <h2 className="font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <h2 className="text-[13px] font-semibold tracking-[-0.01em]">{title}</h2>
+          <p className="text-xs text-muted-foreground">{description}</p>
         </div>
         {action}
       </header>
@@ -58,7 +58,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+        <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Settings</h1>
         <p className="text-muted-foreground">Your account, plan and usage across all organizations.</p>
       </div>
       <AccountSection name={user.name} email={user.email} />
@@ -190,7 +190,7 @@ function UsageTile({ label, used, limit, caption }: { label: string; used: numbe
         </span>
       </p>
       {percent !== null && (
-        <div className="mt-3 h-1.5 rounded-full bg-muted" aria-hidden="true">
+        <div className="mt-3 h-1 rounded-full bg-muted" aria-hidden="true">
           <div className={cn("h-full rounded-full", percent >= 100 ? "bg-destructive" : "bg-primary")} style={{ width: `${percent}%` }} />
         </div>
       )}

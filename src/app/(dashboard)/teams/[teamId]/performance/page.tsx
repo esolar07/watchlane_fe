@@ -74,7 +74,7 @@ function PageHeader({ onBack }: { onBack: () => void }) {
           <Building2 className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Performance</h1>
+          <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Performance</h1>
           <p className="text-sm text-muted-foreground">
             Historical SLA compliance.
           </p>

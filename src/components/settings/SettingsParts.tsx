@@ -30,14 +30,14 @@ export function Section({ title, description, icon: Icon, action, id, children }
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 overflow-hidden rounded-xl border bg-card text-card-foreground">
-      <header className="flex items-start justify-between gap-4 border-b px-5 py-4">
+    <section id={id} className="scroll-mt-24 overflow-hidden rounded-lg border bg-card text-card-foreground">
+      <header className="flex items-start justify-between gap-4 border-b px-4 py-3.5">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-[-0.01em]">
             {Icon && <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
             {title}
           </h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-xs text-muted-foreground">{description}</p>
         </div>
         {action}
       </header>

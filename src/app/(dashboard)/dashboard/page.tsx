@@ -8,7 +8,6 @@ import { BillingErrorMessage } from "@/components/BillingNotice";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SnapshotBreakdown } from "@/components/snapshot-breakdown";
-import { complianceColor } from "@/components/coverage-metrics";
 import { DateRangeMenu } from "@/components/dashboard/DateRangeMenu";
 import { KpiCard, type KpiDelta } from "@/components/dashboard/KpiCard";
 import { RecentActivityCard, type TeamActivity } from "@/components/dashboard/RecentActivityCard";
@@ -18,6 +17,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAllOperationalDashboards } from "@/hooks/useAllOperationalDashboards";
 import { useDashboardPeriod, type PeriodData } from "@/hooks/useDashboardPeriod";
+import { useDashboardTrend, type DashboardTrend } from "@/hooks/useDashboardTrend";
 import { useWorkspaceMailboxes, workspaceHasNoMailboxes } from "@/hooks/useWorkspaceMailboxes";
 import { canComparePrevious, presetRangeLabel, previousPeriodLabel, type DatePreset } from "@/lib/date-presets";
 import { cn, formatMinutes } from "@/lib/utils";
@@ -33,6 +33,7 @@ export default function DashboardPage() {
   const teamIds = useMemo(() => teams.map((team) => team.id), [teams]);
   const comparePrevious = canComparePrevious(datePreset, entitlements?.features.history_days ?? null);
   const period = useDashboardPeriod(datePreset, teamIds, comparePrevious, viewingAllWorkspaces);
+  const trend = useDashboardTrend(datePreset, teamIds, viewingAllWorkspaces);
   // In "All workspaces", each team row says which workspace it belongs to.
   const workspaceNames = viewingAllWorkspaces
     ? Object.fromEntries(workspaces.map((workspace) => [workspace.id, workspace.name]))
@@ -65,7 +66,7 @@ export default function DashboardPage() {
         <ErrorBanner message={period.error} />
       ) : period.current ? (
         <>
-          <KpiRow current={period.current} previous={period.previous} datePreset={datePreset} />
+          <KpiRow current={period.current} previous={period.previous} datePreset={datePreset} trend={trend} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="min-w-0 space-y-6 lg:col-span-2">
               <TeamCoverageCard
@@ -74,6 +75,7 @@ export default function DashboardPage() {
                 mailboxCounts={mailboxCounts}
                 workspaceNames={workspaceNames}
                 periodLabel={presetRangeLabel(datePreset)}
+                trends={trend.teamCompliance}
               />
               <SnapshotBreakdown
                 openCount={period.current.aggregate.totalOpenThreads}
@@ -108,7 +110,7 @@ function DashboardHeader({ datePreset, onDatePresetChange, onRefresh, isRefreshi
     <div className="space-y-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             SLA performance across{" "}
             <span className="font-medium text-foreground">
@@ -193,10 +195,11 @@ function impactedTeamsLine(impacted: number, total: number): string {
 }
 
 /** Response time and compliance follow the date range; overdue and oldest gap are live, right now. */
-function KpiRow({ current, previous, datePreset }: {
+function KpiRow({ current, previous, datePreset, trend }: {
   current: PeriodData;
   previous: PeriodData | null;
   datePreset: DatePreset;
+  trend: DashboardTrend;
 }) {
   const comparison = previousPeriodLabel(datePreset);
   const { aggregate } = current;
@@ -219,6 +222,8 @@ function KpiRow({ current, previous, datePreset }: {
         delta={responseDelta(current.aggregate.avgResponseMinutes, previous?.aggregate.avgResponseMinutes)}
         comparisonLabel={comparison}
         footer={noComparison}
+        trend={trend.responseMinutes}
+        trendTone="success"
       />
       <KpiCard
         label="SLA compliance"
@@ -226,10 +231,11 @@ function KpiRow({ current, previous, datePreset }: {
         helpLink="/help#sla-compliance"
         value={hasThreads ? compliance.toFixed(1) : "—"}
         unit={hasThreads ? "%" : undefined}
-        valueClassName={hasThreads ? complianceColor(compliance) : undefined}
         delta={hasThreads ? complianceDelta(compliance, previousCompliance) : null}
         comparisonLabel={comparison}
         footer={noComparison}
+        trend={trend.compliance}
+        trendTone="primary"
       />
       <KpiCard
         label="Overdue"

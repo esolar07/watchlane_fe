@@ -28,7 +28,7 @@ export function SnapshotBreakdown({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Open Thread Status</CardTitle>
+        <CardTitle>Open Thread Status</CardTitle>
       </CardHeader>
       <CardContent>
         {openCount === 0 ? (

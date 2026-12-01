@@ -54,7 +54,7 @@ export function MailboxInvitePanel({ teamId }: MailboxInvitePanelProps) {
 function PanelHeader() {
   return (
     <CardHeader>
-      <CardTitle className="text-base flex items-center gap-2">
+      <CardTitle className="flex items-center gap-2">
         <Mail className="h-4 w-4" />
         Mailbox Invite Links
       </CardTitle>

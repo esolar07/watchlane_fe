@@ -94,7 +94,7 @@ export default function TeamRulesPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
             <Building2 className="h-5 w-5 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Rules</h1>
+          <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Rules</h1>
         </div>
       </div>
 
@@ -139,7 +139,7 @@ export default function TeamRulesPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Active rules</CardTitle>
+            <CardTitle>Active rules</CardTitle>
             <CardDescription>
               Rules are matched per thread by evaluation type. Folder beats
               account beats team for the same type.

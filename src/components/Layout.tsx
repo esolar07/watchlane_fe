@@ -64,12 +64,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           className={cn(
-            "pt-[calc(4rem+var(--trial-bar-h,0px))] transition-all duration-300",
-            "pl-0 md:pl-[240px]",
+            "pt-[calc(3rem+var(--trial-bar-h,0px))] transition-all duration-300",
+            "pl-0 md:pl-[220px]",
             collapsed && "md:pl-[68px]",
           )}
         >
-          <div className="p-4 md:p-6">{children}</div>
+          <div className="mx-auto w-full max-w-[1440px] p-4 md:px-6 md:py-6">{children}</div>
         </main>
       </div>
     </TooltipProvider>

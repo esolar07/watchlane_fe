@@ -210,7 +210,7 @@ export default function OrganizationSettingsPage() {
           {team.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{team.name}</h1>
+          <h1 className="truncate text-[21px] font-semibold tracking-[-0.02em]">{team.name}</h1>
           <p className="text-muted-foreground">Created {formatDate(team.createdAt)}</p>
         </div>
         {canEdit && !isEditing && (

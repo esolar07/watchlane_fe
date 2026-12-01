@@ -2,10 +2,11 @@ import { AlertTriangle, CheckCircle2, Clock, Hourglass, RefreshCw, Trash2, XCirc
 import { formatMinutes, cn } from "@/lib/utils";
 import type { ActivityItem } from "@/types/dashboard";
 
-const MAX_ITEMS = 8;
+const DEFAULT_MAX_ITEMS = 8;
 
 export interface TeamActivity {
-  teamName: string;
+  /** Shown on sync rows; omit when the card shows a single team. */
+  teamName?: string;
   item: ActivityItem;
 }
 
@@ -43,9 +44,9 @@ function present({ item, teamName }: TeamActivity): Presentation {
     case "dismissed":
       return { icon: Trash2, tone: "muted", title: `Deleted: ${item.subject}`, detail: item.ownerName };
     case "sync_success":
-      return { icon: RefreshCw, tone: "info", title: "Mailbox synced", detail: `${item.emailAddress} · ${teamName}` };
+      return { icon: RefreshCw, tone: "info", title: "Mailbox synced", detail: [item.emailAddress, teamName].filter(Boolean).join(" · ") };
     case "sync_failed":
-      return { icon: XCircle, tone: "destructive", title: "Mailbox sync failed", detail: `${item.emailAddress} · ${teamName}` };
+      return { icon: XCircle, tone: "destructive", title: "Mailbox sync failed", detail: [item.emailAddress, teamName].filter(Boolean).join(" · ") };
   }
 }
 
@@ -62,21 +63,23 @@ function isToday(iso: string): boolean {
   return new Date(iso).toDateString() === new Date().toDateString();
 }
 
-/** Newest activity across all the workspace's teams. */
-export function RecentActivityCard({ activity }: { activity: TeamActivity[] }) {
+/**
+ * Newest activity first (across the workspace's teams on the dashboard, one team on its Overview).
+ * maxItems above the default scrolls inside the card (e.g. a team's full feed). */
+export function RecentActivityCard({ activity, maxItems = DEFAULT_MAX_ITEMS }: { activity: TeamActivity[]; maxItems?: number }) {
   const sorted = [...activity].sort((a, b) => b.item.timestamp.localeCompare(a.item.timestamp));
   const todayCount = sorted.filter((entry) => isToday(entry.item.timestamp)).length;
   return (
-    <section className="rounded-xl border bg-card text-card-foreground">
-      <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
-        <h2 className="font-semibold">Recent activity</h2>
+    <section className="rounded-lg border bg-card text-card-foreground">
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-3.5">
+        <h2 className="text-[13px] font-semibold tracking-[-0.01em]">Recent activity</h2>
         <span className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">{todayCount} today</span>
       </header>
       {sorted.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-muted-foreground">No activity yet. Replies, breaches and syncs show up here.</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">No activity yet. Replies, breaches and syncs show up here.</p>
       ) : (
-        <ul className="divide-y px-5">
-          {sorted.slice(0, MAX_ITEMS).map((entry, index) => {
+        <ul className={cn("divide-y px-4", maxItems > DEFAULT_MAX_ITEMS && "max-h-[480px] overflow-y-auto")}>
+          {sorted.slice(0, maxItems).map((entry, index) => {
             const { icon: Icon, tone, title, detail } = present(entry);
             return (
               <li key={`${entry.item.type}-${entry.item.timestamp}-${index}`} className="flex gap-3 py-3.5">

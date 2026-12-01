@@ -33,7 +33,7 @@ export function LateResponseTable({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Late Replies</CardTitle>
+        <CardTitle>Late Replies</CardTitle>
         <CardDescription>
           Threads where the first reply landed past the SLA window.
         </CardDescription>

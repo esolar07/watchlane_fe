@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { getAuthMailboxUrl } from "@/services/api";
+import { rememberConnectingTeam } from "@/lib/mailbox-connect";
 
 interface ConnectState {
   connectingTeamId: string | null;
@@ -11,6 +12,7 @@ interface ConnectState {
 
 async function startMailboxOAuth(teamId: string): Promise<void> {
   const { url } = await getAuthMailboxUrl("microsoft", teamId);
+  rememberConnectingTeam(teamId); // so the post-OAuth landing page can open this team
   window.location.href = url;
 }
 

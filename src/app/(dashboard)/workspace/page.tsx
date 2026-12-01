@@ -45,7 +45,7 @@ export default function WorkspacesPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Workspaces</h1>
+        <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Workspaces</h1>
         <p className="mt-1 text-muted-foreground">{isLoading ? " " : summaryLine(overviews)}</p>
       </div>
       {isLoading ? (
@@ -85,7 +85,7 @@ function WorkspaceCard({ overview, tone }: { overview: WorkspaceOverview; tone: 
   }
 
   return (
-    <article className="flex flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground">
+    <article className="flex flex-col gap-5 rounded-lg border bg-card p-6 text-card-foreground">
       <header className="flex items-start gap-4">
         <span aria-hidden="true" className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-lg font-semibold text-primary", tone)}>
           {workspace.name.charAt(0).toUpperCase()}

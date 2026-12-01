@@ -141,7 +141,7 @@ export default function EmailAccountFoldersPage() {
             <Mail className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{headerTitle}</h1>
+            <h1 className="text-[21px] font-semibold tracking-[-0.02em]">{headerTitle}</h1>
             <p className="text-sm text-muted-foreground">
               Choose which folders to monitor for coverage tracking.
             </p>
@@ -199,7 +199,7 @@ export default function EmailAccountFoldersPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Mailbox folders</CardTitle>
+            <CardTitle>Mailbox folders</CardTitle>
             <CardDescription>
               Toggle folders to control monitoring. Children inherit from their
               parent unless you override them. Turning on a folder pulls the

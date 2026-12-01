@@ -74,7 +74,7 @@ export default function SignupPage() {
         </div>
       )}
 
-      <Button className="h-11 w-full text-sm font-medium" disabled={isLoading} onClick={handleMicrosoftSignUp}>
+      <Button variant="outline" className="h-10 w-full gap-2.5 rounded-[7px] border-border-strong text-[13.5px] font-medium" disabled={isLoading} onClick={handleMicrosoftSignUp}>
         {isLoading ? (
           <span className="flex items-center gap-2">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

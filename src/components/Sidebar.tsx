@@ -14,7 +14,6 @@ import {
   X,
   RefreshCw,
   Check,
-  UserCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,6 @@ import { triggerSync } from "@/services/api";
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Workspaces", href: "/workspace", icon: Building },
-  { label: "Profile", href: "/profile", icon: UserCircle2 },
   { label: "Settings", href: "/settings", icon: Settings },
   { label: "Help", href: "/help", icon: HelpCircle },
 ];
@@ -83,10 +81,10 @@ export function Sidebar({
           "max-md:-translate-x-full max-md:w-[260px]",
           mobileOpen && "max-md:translate-x-0",
           "md:z-30",
-          collapsed ? "md:w-[68px]" : "md:w-[240px]",
+          collapsed ? "md:w-[68px]" : "md:w-[220px]",
         )}
       >
-        <div className="flex h-16 items-center justify-between px-4 mt-4">
+        <div className="flex h-12 items-center justify-between px-4 mt-2">
           <div className="flex items-center">
             {!collapsed || mobileOpen ? (
               <Logo height={28} priority />
@@ -120,15 +118,15 @@ export function Sidebar({
                 onClick={onMobileClose}
                 aria-label={collapsed ? item.label : undefined}
                 className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "group flex items-center gap-[9px] rounded-md px-[9px] py-1.5 text-[13px] font-medium transition-colors",
                   isActive
                     ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                    : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground",
                   collapsed && "max-md:justify-start max-md:px-3 md:justify-center md:px-0",
                 )}
                 title={collapsed ? item.label : undefined}
               >
-                <item.icon className="h-5 w-5 shrink-0" />
+                <item.icon className={cn("h-[15px] w-[15px] shrink-0", isActive ? "text-primary" : "text-subtle-foreground")} />
                 {collapsed ? (
                   <span className="md:hidden">{item.label}</span>
                 ) : (

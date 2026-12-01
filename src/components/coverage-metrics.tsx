@@ -313,7 +313,7 @@ export function BreakdownSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Thread Distribution</CardTitle>
+        <CardTitle>Thread Distribution</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">

@@ -61,7 +61,7 @@ export function TeamThreadTable({ threads }: { threads: TeamDashboardThread[] })
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Open Threads</CardTitle>
+        <CardTitle>Open Threads</CardTitle>
         <CardDescription>
           Sorted by longest waiting. Status reflects the live SLA state.
         </CardDescription>
