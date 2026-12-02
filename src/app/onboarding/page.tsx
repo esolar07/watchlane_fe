@@ -10,6 +10,7 @@ import { BillingErrorMessage } from "@/components/BillingNotice";
 import { useAuth } from "@/components/AuthProvider";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { createWorkspaceWithFirstTeam } from "@/lib/workspace/create";
+import { trackSignupConversion } from "@/lib/analytics";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export default function OnboardingPage() {
     setError(null);
     try {
       await createWorkspaceWithFirstTeam(trimmed, selectWorkspace);
+      trackSignupConversion();
       await refetch();
       router.replace("/dashboard");
     } catch (caught) {
