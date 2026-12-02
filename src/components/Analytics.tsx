@@ -3,8 +3,10 @@ import Script from "next/script";
 const CLARITY_PROJECT_ID = "zmvtisvhxr";
 const LINKEDIN_PARTNER_ID = "10202666";
 
-/** Third-party analytics: Microsoft Clarity and LinkedIn Insight Tag. */
+/** Third-party analytics: Microsoft Clarity and LinkedIn Insight Tag. Production builds only. */
 export function Analytics() {
+  if (process.env.NODE_ENV !== "production") return null;
+
   return (
     <>
       <Script id="ms-clarity" strategy="afterInteractive">
