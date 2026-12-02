@@ -4,6 +4,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { EntitlementsProvider } from "@/components/EntitlementsProvider";
 import { ThemeProvider, ThemedToaster } from "@/components/ThemeProvider";
+import { Analytics } from "@/components/Analytics";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -48,6 +49,7 @@ export default function RootLayout({
           </AuthProvider>
           <ThemedToaster />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
