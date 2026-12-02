@@ -14,6 +14,7 @@ import {
   X,
   RefreshCw,
   Check,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { triggerSync } from "@/services/api";
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Workspaces", href: "/workspace", icon: Building },
+  { label: "Reports", href: "/reports", icon: TrendingUp },
   { label: "Settings", href: "/settings", icon: Settings },
   { label: "Help", href: "/help", icon: HelpCircle },
 ];

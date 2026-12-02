@@ -6,6 +6,7 @@ import { AppShell } from "@/components/Layout";
 import { useAuth } from "@/components/AuthProvider";
 import { PlanGate } from "@/components/PlanGate";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { loginUrlFor } from "@/lib/return-path";
 
 // Pages a user without any workspace can still open (e.g. to upgrade after the trial).
 const NO_WORKSPACE_PATHS = ["/pricing", "/profile", "/help"];
@@ -26,7 +27,8 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (isLoading) return;
-    if (!isAuthenticated) router.push("/login");
+    // Keep where they were headed (e.g. a weekly report link from an email) through sign-in.
+    if (!isAuthenticated) router.replace(loginUrlFor(window.location.pathname + window.location.search));
     else if (needsOnboarding) router.replace("/onboarding");
   }, [isAuthenticated, isLoading, needsOnboarding, router]);
 

@@ -35,6 +35,17 @@ import {
   getActiveWorkspaceId,
 } from "@/lib/workspace/constants";
 import { parseHttpError } from "@/lib/errors";
+import type {
+  MailboxReportDetail,
+  MailboxReportList,
+  MailboxType,
+  ReportSettings,
+  ReportSettingsUpdate,
+  ReportWindowQuery,
+  WeeklyReport,
+  WeeklyReportFilters,
+  WeeklyReportSummary,
+} from "@/types/reporting";
 
 const BASE_URL = process.env.NEXT_PUBLIC_WATCHLANE_BASE_API;
 
@@ -384,4 +395,54 @@ export async function getEntitlements(workspaceId?: string): Promise<Entitlement
       mailboxes_used: raw.usage?.mailboxes_used ?? 0,
     },
   };
+}
+
+// ── Reporting ────────────────────────────────────────────────────────────────
+
+function toQueryString(params: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+export function getMailboxReports(window: ReportWindowQuery, mailboxType?: MailboxType): Promise<MailboxReportList> {
+  return apiRequest<MailboxReportList>(`/api/reports/mailboxes${toQueryString({ ...window, mailboxType })}`, { scope: "workspace" });
+}
+
+/** folderId needs the folder_monitoring feature (403 without it). */
+export function getMailboxReport(mailboxId: string, window: ReportWindowQuery, folderId?: string): Promise<MailboxReportDetail> {
+  const path = `/api/reports/mailboxes/${encodeURIComponent(mailboxId)}${toQueryString({ ...window, folderId })}`;
+  return apiRequest<MailboxReportDetail>(path, { scope: "workspace" });
+}
+
+/** OWNER/ADMIN. Generated workspace reports, newest first. */
+export async function listWeeklyReports(filters: WeeklyReportFilters = {}): Promise<WeeklyReportSummary[]> {
+  const raw = await apiRequest<{ reports: WeeklyReportSummary[] }>(`/api/reports/weekly/snapshots${toQueryString({ ...filters })}`, { scope: "workspace" });
+  return raw.reports ?? [];
+}
+
+/** OWNER/ADMIN. A stored snapshot with its delivery summary. */
+export async function getWeeklyReport(reportId: string): Promise<WeeklyReport> {
+  const raw = await apiRequest<{ report: WeeklyReport }>(`/api/reports/weekly/${encodeURIComponent(reportId)}`, { scope: "workspace" });
+  return raw.report;
+}
+
+/** OWNER/ADMIN. Requeues failed deliveries; emails go out within about 10 minutes. */
+export function retryWeeklyReportDeliveries(reportId: string): Promise<{ requeued: number; report: WeeklyReport }> {
+  return apiRequest<{ requeued: number; report: WeeklyReport }>(
+    `/api/reports/weekly/${encodeURIComponent(reportId)}/deliveries/retry`,
+    { method: "POST", scope: "workspace" },
+  );
+}
+
+/** OWNER/ADMIN (403 for members). */
+export function getReportSettings(): Promise<ReportSettings> {
+  return apiRequest<ReportSettings>("/api/reports/settings", { scope: "workspace" });
+}
+
+export function updateReportSettings(update: ReportSettingsUpdate): Promise<ReportSettings> {
+  return apiRequest<ReportSettings>("/api/reports/settings", { method: "PUT", scope: "workspace", body: update });
 }

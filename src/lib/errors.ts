@@ -19,6 +19,8 @@ export interface ApiErrorBody {
   /** ISO date, on TRIAL_EXPIRED. */
   trialEndedAt?: string;
   workspaces?: { id: string; name: string }[];
+  /** On a 400 from PUT /api/reports/settings: recipients the backend refused. */
+  unauthorizedUserIds?: string[];
 }
 
 export class ApiError extends Error {
@@ -66,6 +68,15 @@ export function isSubscriptionRequiredError(thrown: unknown): thrown is ApiError
 
 export function isTrialExpiredError(thrown: unknown): thrown is ApiError {
   return thrown instanceof ApiError && thrown.code === "TRIAL_EXPIRED";
+}
+
+export function isNotFoundError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.status === 404;
+}
+
+/** A 403 that isn't about the plan: the user's role doesn't allow it. */
+export function isPermissionError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.status === 403 && thrown.code !== "FEATURE_NOT_AVAILABLE" && thrown.code !== "LIMIT_REACHED";
 }
 
 export function isOnboardingRequiredError(thrown: unknown): thrown is ApiError {

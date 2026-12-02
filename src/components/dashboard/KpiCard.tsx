@@ -14,8 +14,9 @@ export interface KpiDelta {
 
 interface KpiCardProps {
   label: string;
-  help: string;
-  helpLink: string;
+  /** Tooltip on the label; omit for a plain label. */
+  help?: string;
+  helpLink?: string;
   value: string;
   /** Small suffix after the value, e.g. "%" or "/ 5". */
   unit?: string;
@@ -41,7 +42,7 @@ export function KpiCard({ label, help, helpLink, value, unit, valueClassName, de
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-card-foreground">
       <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-        <HelpTooltip label={label} description={help} helpLink={helpLink} />
+        {help ? <HelpTooltip label={label} description={help} helpLink={helpLink} /> : label}
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="flex items-baseline gap-1">
