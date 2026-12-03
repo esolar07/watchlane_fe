@@ -27,7 +27,7 @@ export function PlanPicker({ title, subtitle }: PlanPickerProps) {
       </div>
       <PlanCards />
       <p className="text-center text-sm text-muted-foreground">
-        Billed monthly · Prices in USD · Plans are activated by the Watchlane team
+        Billed monthly · Prices in USD · Secure checkout by Stripe · Cancel any time
       </p>
     </section>
   );

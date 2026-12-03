@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Check,
   TrendingUp,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const navItems = [
   { label: "Workspaces", href: "/workspace", icon: Building },
   { label: "Reports", href: "/reports", icon: TrendingUp },
   { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Billing", href: "/billing", icon: CreditCard },
   { label: "Help", href: "/help", icon: HelpCircle },
 ];
 

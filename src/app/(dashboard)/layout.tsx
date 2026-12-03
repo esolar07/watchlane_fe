@@ -9,7 +9,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { loginUrlFor } from "@/lib/return-path";
 
 // Pages a user without any workspace can still open (e.g. to upgrade after the trial).
-const NO_WORKSPACE_PATHS = ["/pricing", "/profile", "/help"];
+const NO_WORKSPACE_PATHS = ["/pricing", "/billing", "/profile", "/help"];
 
 export default function DashboardLayout({
   children,

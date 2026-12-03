@@ -11,15 +11,20 @@ export type BillingStatus =
   | { kind: "trial"; endsAt: Date; daysLeft: number }
   | { kind: "trial_expired"; endedAt: Date | null }
   | { kind: "no_plan" }
+  /** A payment failed and the grace period ended; the plan returns once the payment method is fixed. */
+  | { kind: "payment_overdue"; graceEndedAt: Date }
   | { kind: "paid" };
 
 interface BillingInput {
   plan: { slug: string; name: string } | null;
   trialEndsAt: string | null;
   trialExpired?: boolean;
+  gracePeriodEndsAt?: string | null;
 }
 
 export function resolveBillingStatus(input: BillingInput, now: number = Date.now()): BillingStatus {
+  const graceEndsAt = input.gracePeriodEndsAt ? new Date(input.gracePeriodEndsAt) : null;
+  if (graceEndsAt && graceEndsAt.getTime() <= now) return { kind: "payment_overdue", graceEndedAt: graceEndsAt };
   const endsAt = input.trialEndsAt ? new Date(input.trialEndsAt) : null;
   const ended = input.trialExpired || (endsAt !== null && endsAt.getTime() <= now);
   if (!input.plan || (endsAt && ended)) {
@@ -30,7 +35,7 @@ export function resolveBillingStatus(input: BillingInput, now: number = Date.now
 }
 
 export function isBillingRequired(status: BillingStatus): boolean {
-  return status.kind === "trial_expired" || status.kind === "no_plan";
+  return status.kind === "trial_expired" || status.kind === "no_plan" || status.kind === "payment_overdue";
 }
 
 export function formatTrialDate(date: Date): string {

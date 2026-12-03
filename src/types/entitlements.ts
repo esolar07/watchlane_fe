@@ -33,6 +33,8 @@ export interface Entitlements {
   plan: { slug: string; name: string } | null;
   /** Workspace owner's trial end (ISO). null for paid plans. */
   trialEndsAt: string | null;
+  /** Owner's payment grace period end (ISO) after a failed payment; access stops then. null when payments are fine. */
+  gracePeriodEndsAt: string | null;
   features: EntitlementFeatures;
   usage: EntitlementsUsage;
 }

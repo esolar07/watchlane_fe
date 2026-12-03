@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/Sidebar";
 import { TopNav } from "@/components/TopNav";
 import { TRIAL_BAR_HEIGHT, TrialBanner, useTrialBar } from "@/components/TrialBanner";
+import { PaymentBanner, usePaymentGraceBar } from "@/components/PaymentBanner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ const pageTitles: Record<string, string> = {
   "/profile": "Profile",
   "/settings": "Settings",
   "/pricing": "Plans",
+  "/billing": "Billing",
   "/help": "Help & Definitions",
 };
 
@@ -34,7 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const title = getPageTitle(pathname);
   const trialBar = useTrialBar();
-  const shellStyle = { "--trial-bar-h": trialBar.visible ? TRIAL_BAR_HEIGHT : "0px" } as CSSProperties;
+  const paymentBar = usePaymentGraceBar();
+  const shellStyle = { "--trial-bar-h": trialBar.visible || paymentBar.visible ? TRIAL_BAR_HEIGHT : "0px" } as CSSProperties;
 
   const handleMobileClose = useCallback(() => setMobileOpen(false), []);
   const handleMobileOpen = useCallback(() => setMobileOpen(true), []);
@@ -49,7 +52,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           Skip to content
         </a>
 
-        {trialBar.visible && <TrialBanner daysLeft={trialBar.daysLeft} onDismiss={trialBar.dismiss} />}
+        {paymentBar.visible && paymentBar.graceEndsAt ? (
+          <PaymentBanner graceEndsAt={paymentBar.graceEndsAt} isOwner={paymentBar.isOwner} />
+        ) : (
+          trialBar.visible && <TrialBanner daysLeft={trialBar.daysLeft} onDismiss={trialBar.dismiss} />
+        )}
         <Sidebar
           collapsed={collapsed}
           onToggle={() => setCollapsed(!collapsed)}

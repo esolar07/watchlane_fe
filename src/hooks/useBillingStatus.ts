@@ -15,7 +15,7 @@ export function useBillingStatus(): BillingStatus {
   const { activeWorkspace, isLoading: isWorkspaceLoading } = useWorkspace();
   const { user } = useMe();
   if (entitlements) {
-    return resolveBillingStatus({ plan: entitlements.plan, trialEndsAt: entitlements.trialEndsAt ?? null });
+    return resolveBillingStatus({ plan: entitlements.plan, trialEndsAt: entitlements.trialEndsAt ?? null, gracePeriodEndsAt: entitlements.gracePeriodEndsAt });
   }
   if (isWorkspaceLoading || (activeWorkspace && !error) || !user) return { kind: "loading" };
   return resolveBillingStatus({
@@ -23,4 +23,10 @@ export function useBillingStatus(): BillingStatus {
     trialEndsAt: user.trialEndsAt ?? null,
     trialExpired: user.trialExpired ?? false,
   });
+}
+
+/** False when the active workspace belongs to someone else: buying a plan here wouldn't change that workspace. */
+export function useManagesBilling(): boolean {
+  const { activeWorkspace } = useWorkspace();
+  return !activeWorkspace || activeWorkspace.role === "OWNER";
 }

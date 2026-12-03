@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useBillingStatus } from "@/hooks/useBillingStatus";
-import { getBillingAction, type BillingIntent, type PlanChoice } from "@/lib/billing-action";
+import { goToBillingPortal, goToCheckout, planActionLabel, salesContactHref, type BillingIntent, type PlanChoice } from "@/lib/billing-action";
 import { countWithUnit, LIMIT_FEATURE_ORDER } from "@/lib/plans";
 import {
   isFeatureUnavailableError,
   isLimitReachedError,
+  isPaymentOverdueError,
   isSubscriptionRequiredError,
   isTrialExpiredError,
 } from "@/lib/errors";
@@ -20,10 +23,14 @@ import type { BooleanFeatureKey, LimitFeatureKey } from "@/types/entitlements";
 export const ACTIVATE_MESSAGE = "Choose a plan to activate Watchlane.";
 export const TRIAL_ENDED_TITLE = `Your ${TRIAL_LENGTH_DAYS}-day free trial has ended`;
 export const TRIAL_ENDED_MESSAGE = `${TRIAL_ENDED_TITLE}. Upgrade to keep using Watchlane. Your data is safe.`;
+export const PAYMENT_OVERDUE_TITLE = "Watchlane is paused: payment required";
+export const PAYMENT_OVERDUE_MESSAGE = "Your last payment didn't go through. Update your payment method to resume Watchlane. Your data is safe.";
 
-/** The no-plan message: trial-ended wording when the account had a trial, generic otherwise. */
+/** The no-plan message: payment or trial wording when that's why there's no plan, generic otherwise. */
 function useNoPlanMessage(): string {
-  return useBillingStatus().kind === "trial_expired" ? TRIAL_ENDED_MESSAGE : ACTIVATE_MESSAGE;
+  const kind = useBillingStatus().kind;
+  if (kind === "payment_overdue") return PAYMENT_OVERDUE_MESSAGE;
+  return kind === "trial_expired" ? TRIAL_ENDED_MESSAGE : ACTIVATE_MESSAGE;
 }
 
 function isLimitKey(key: string | undefined): key is LimitFeatureKey {
@@ -37,6 +44,7 @@ function limitMessage(planName: string, feature: string | undefined, limit: numb
 
 /** Readable text for a 402 / 403 entitlement error, or null for any other error. */
 export function describeBillingError(thrown: unknown, planName: string): string | null {
+  if (isPaymentOverdueError(thrown)) return PAYMENT_OVERDUE_MESSAGE;
   if (isTrialExpiredError(thrown)) return TRIAL_ENDED_MESSAGE;
   if (isSubscriptionRequiredError(thrown)) return ACTIVATE_MESSAGE;
   if (isLimitReachedError(thrown)) return limitMessage(planName, thrown.body.feature, thrown.body.limit ?? 0);
@@ -51,9 +59,9 @@ function usePlanName(): string {
   return entitlements?.plan?.name ?? "current";
 }
 
-export function UpgradeLink({ label = "View plans" }: { label?: string }) {
+export function UpgradeLink({ label = "View plans", href = "/pricing" }: { label?: string; href?: string }) {
   return (
-    <Link href="/pricing" className="font-medium text-primary underline-offset-4 hover:underline">
+    <Link href={href} className="font-medium text-primary underline-offset-4 hover:underline">
       {label}
     </Link>
   );
@@ -64,7 +72,7 @@ function BillingCallout({ message, linkLabel = "View plans" }: { message: string
     <div role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-warning/20 bg-warning/8 px-3 py-2 text-sm text-foreground">
       <Lock className="h-3.5 w-3.5 shrink-0" />
       <span>{message}</span>
-      <UpgradeLink label={linkLabel} />
+      {message === PAYMENT_OVERDUE_MESSAGE ? <UpgradeLink label="Open Billing" href="/billing" /> : <UpgradeLink label={linkLabel} />}
     </div>
   );
 }
@@ -101,12 +109,6 @@ export function FeatureLockedHint({ feature }: { feature: BooleanFeatureKey }) {
   return <BillingCallout message={`${humanizeFeatureKey(feature)} isn't included in your ${entitlements.plan.name} plan.`} />;
 }
 
-const FALLBACK_TEXT: Record<BillingIntent, string> = {
-  activate: "Contact the Watchlane team to activate a plan.",
-  upgrade: "Contact the Watchlane team to change your plan.",
-  sales: "Contact the Watchlane team to discuss Enterprise.",
-};
-
 interface BillingActionButtonProps {
   intent: BillingIntent;
   /** The plan being requested; the button reads "Choose <plan>". */
@@ -114,12 +116,48 @@ interface BillingActionButtonProps {
   variant?: "default" | "outline";
 }
 
+/** Choose a plan (Stripe Checkout), or "Contact sales" for Enterprise. */
 export function BillingActionButton({ intent, plan, variant = "default" }: BillingActionButtonProps) {
-  const action = getBillingAction(intent, plan);
-  if (!action.href) return <p className="text-sm text-muted-foreground">{FALLBACK_TEXT[intent]}</p>;
+  if (intent === "sales") return <SalesContactButton variant={variant} />;
+  if (!plan) return <Button asChild variant={variant} className="w-full"><Link href="/pricing">{planActionLabel(intent)}</Link></Button>;
+  return <RedirectButton label={planActionLabel(intent, plan)} variant={variant} className="w-full" onRedirect={() => goToCheckout(plan.slug)} />;
+}
+
+/** Opens the Stripe Customer Portal: payment method, invoices, plan changes and cancellation. */
+export function ManageBillingButton({ label = "Manage billing", variant = "default", className }: { label?: string; variant?: "default" | "outline"; className?: string }) {
+  return <RedirectButton label={label} variant={variant} className={className} onRedirect={goToBillingPortal} />;
+}
+
+function SalesContactButton({ variant }: { variant: "default" | "outline" }) {
+  const href = salesContactHref();
+  if (!href) return <p className="text-sm text-muted-foreground">Contact the Watchlane team to discuss Enterprise.</p>;
+  return <Button asChild variant={variant} className="w-full"><a href={href}>Contact sales</a></Button>;
+}
+
+function RedirectButton({ label, variant, className, onRedirect }: { label: string; variant: "default" | "outline"; className?: string; onRedirect: () => Promise<void> }) {
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  useResetWhenRestoredFromHistory(setIsRedirecting);
+  async function handleClick() {
+    setIsRedirecting(true);
+    try {
+      await onRedirect();
+    } catch (caught) {
+      setIsRedirecting(false);
+      toast.error(caught instanceof Error ? caught.message : "Couldn't open billing. Please try again.");
+    }
+  }
   return (
-    <Button asChild variant={variant} className="w-full">
-      <a href={action.href}>{action.label}</a>
+    <Button variant={variant} className={className} disabled={isRedirecting} onClick={handleClick}>
+      {isRedirecting ? "Redirecting…" : label}
     </Button>
   );
+}
+
+// Coming back from Stripe with the browser's Back button restores the page as it was ("Redirecting…").
+function useResetWhenRestoredFromHistory(setRedirecting: (isRedirecting: boolean) => void) {
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) setRedirecting(false); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [setRedirecting]);
 }

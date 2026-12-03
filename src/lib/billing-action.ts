@@ -1,5 +1,8 @@
 // The only place that decides what a "choose a plan" button does.
-// Plans are activated manually until Stripe exists; replace this with checkout / customer portal then.
+// Self-service plans go through Stripe Checkout; paying customers change plans in the Stripe Customer Portal.
+
+import { openBillingPortal, startCheckout } from "@/services/api";
+import { isAlreadySubscribedError } from "@/lib/errors";
 
 export type BillingIntent = "activate" | "upgrade" | "sales";
 
@@ -8,44 +11,32 @@ export interface PlanChoice {
   name: string;
 }
 
-export interface BillingAction {
-  label: string;
-  /** null when no contact address is configured. */
-  href: string | null;
-}
-
-const LABELS: Record<BillingIntent, string> = {
-  activate: "Request activation",
-  upgrade: "Contact us",
-  sales: "Contact sales",
-};
-
-const EMAIL_SUBJECTS: Record<BillingIntent, string> = {
-  activate: "Activate my Watchlane plan",
-  upgrade: "Change my Watchlane plan",
-  sales: "Watchlane Enterprise",
-};
-
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
-function planRequestLabel(intent: BillingIntent, plan: PlanChoice | undefined): string {
-  if (intent === "sales" || !plan) return LABELS[intent];
-  return `Choose ${plan.name}`;
+export function planActionLabel(intent: BillingIntent, plan?: PlanChoice): string {
+  if (intent === "sales") return "Contact sales";
+  return plan ? `Choose ${plan.name}` : "Choose a plan";
 }
 
-function planRequestEmail(intent: BillingIntent, plan: PlanChoice | undefined): { subject: string; body?: string } {
-  if (intent === "sales" || !plan) return { subject: EMAIL_SUBJECTS[intent] };
-  return {
-    subject: `Activate Watchlane ${plan.name}`,
-    body: `Hi, I'd like to activate the ${plan.name} plan (${plan.slug}) for my Watchlane account.`,
-  };
+/** mailto: link for Enterprise, or null when no contact address is configured. */
+export function salesContactHref(): string | null {
+  if (!CONTACT_EMAIL) return null;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Watchlane Enterprise")}`;
 }
 
-/** Requests a plan. Enterprise (intent "sales") is always "Contact sales". */
-export function getBillingAction(intent: BillingIntent, plan?: PlanChoice): BillingAction {
-  const label = planRequestLabel(intent, plan);
-  if (!CONTACT_EMAIL) return { label, href: null };
-  const { subject, body } = planRequestEmail(intent, plan);
-  const query = new URLSearchParams({ subject, ...(body ? { body } : {}) }).toString().replace(/\+/g, "%20");
-  return { label, href: `mailto:${CONTACT_EMAIL}?${query}` };
+/** Sends the browser to Stripe Checkout. An existing subscriber is sent to the portal to switch plans instead. */
+export async function goToCheckout(planSlug: string): Promise<void> {
+  try {
+    const { url } = await startCheckout(planSlug);
+    window.location.assign(url);
+  } catch (caught) {
+    if (!isAlreadySubscribedError(caught)) throw caught;
+    await goToBillingPortal();
+  }
+}
+
+/** Sends the browser to the Stripe Customer Portal (payment method, invoices, plan change, cancellation). */
+export async function goToBillingPortal(): Promise<void> {
+  const { url } = await openBillingPortal();
+  window.location.assign(url);
 }

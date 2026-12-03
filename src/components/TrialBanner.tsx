@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useBillingStatus } from "@/hooks/useBillingStatus";
+import { useBillingStatus, useManagesBilling } from "@/hooks/useBillingStatus";
 import { TRIAL_URGENT_DAYS, trialDaysLeftLabel } from "@/lib/trial";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +44,7 @@ export function useTrialBar() {
 /** Full-width bar above the app: "Free trial · N days left [Choose a plan]". Louder in the last days. */
 export function TrialBanner({ daysLeft, onDismiss }: { daysLeft: number; onDismiss: () => void }) {
   const urgent = daysLeft <= TRIAL_URGENT_DAYS;
+  const managesBilling = useManagesBilling();
   return (
     <div
       role="status"
@@ -60,9 +61,11 @@ export function TrialBanner({ daysLeft, onDismiss }: { daysLeft: number; onDismi
         <span className="mx-1.5 opacity-60" aria-hidden="true">·</span>
         <span className="font-mono font-semibold">{trialDaysLeftLabel(daysLeft)}</span>
       </span>
-      <Button asChild size="sm" className="h-7 shrink-0 px-3 text-xs font-semibold">
-        <Link href="/pricing">Choose a plan</Link>
-      </Button>
+      {managesBilling && (
+        <Button asChild size="sm" className="h-7 shrink-0 px-3 text-xs font-semibold">
+          <Link href="/pricing">Choose a plan</Link>
+        </Button>
+      )}
       <button
         type="button"
         onClick={onDismiss}

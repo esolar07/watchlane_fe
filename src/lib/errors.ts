@@ -2,6 +2,10 @@ export type ApiErrorCode =
   | "LIMIT_REACHED"
   | "SUBSCRIPTION_REQUIRED"
   | "TRIAL_EXPIRED"
+  | "PAYMENT_OVERDUE"
+  | "ALREADY_SUBSCRIBED"
+  | "BILLING_ACCOUNT_NOT_FOUND"
+  | "BILLING_NOT_CONFIGURED"
   | "FEATURE_NOT_AVAILABLE"
   | "VALIDATION_ERROR"
   | "NOT_AUTHORIZED"
@@ -68,6 +72,14 @@ export function isSubscriptionRequiredError(thrown: unknown): thrown is ApiError
 
 export function isTrialExpiredError(thrown: unknown): thrown is ApiError {
   return thrown instanceof ApiError && thrown.code === "TRIAL_EXPIRED";
+}
+
+export function isPaymentOverdueError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.code === "PAYMENT_OVERDUE";
+}
+
+export function isAlreadySubscribedError(thrown: unknown): thrown is ApiError {
+  return thrown instanceof ApiError && thrown.code === "ALREADY_SUBSCRIBED";
 }
 
 export function isNotFoundError(thrown: unknown): thrown is ApiError {

@@ -7,6 +7,7 @@ import { ChevronRight, Lock, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MicrosoftLogo } from "@/components/auth/AuthLayout";
 import { CreateWorkspaceDialog, useWorkspaceAllowance } from "@/components/WorkspaceSwitcher";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { useMe } from "@/hooks/useMe";
 import { usePlans } from "@/hooks/usePlans";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -41,7 +42,8 @@ function Section({ title, description, action, children }: {
 
 export default function SettingsPage() {
   const { user } = useMe();
-  const { workspaces } = useWorkspace();
+  const { workspaces, activeWorkspace } = useWorkspace();
+  const { entitlements } = useEntitlements();
   const { plans } = usePlans();
   const { overviews } = useWorkspacesOverview();
   if (!user) return null;
@@ -51,6 +53,8 @@ export default function SettingsPage() {
     plan: user.currentPlan,
     trialEndsAt: user.trialEndsAt ?? null,
     trialExpired: user.trialExpired ?? false,
+    // /api/me keeps the plan after a payment grace period ends; the owner's entitlements carry the date.
+    gracePeriodEndsAt: activeWorkspace?.role === "OWNER" ? entitlements?.gracePeriodEndsAt : null,
   });
   const plan = findPlan(plans, user.currentPlan?.slug);
   const owned = overviews.filter((overview) => overview.workspace.ownerUserId === user.id);
@@ -103,6 +107,7 @@ function planFooter(status: BillingStatus): string {
   if (status.kind === "trial") return "Choose a plan before your trial ends to keep using Watchlane.";
   if (status.kind === "trial_expired") return "Your free trial has ended. Your data is safe; choose a plan to keep using Watchlane.";
   if (status.kind === "no_plan") return "Choose a plan to activate Watchlane.";
+  if (status.kind === "payment_overdue") return "Your last payment failed. Update your payment method from Billing to resume Watchlane.";
   return "Need more room?";
 }
 
@@ -131,7 +136,12 @@ function PlanSection({ status, planName, plan, owned, ownedCount }: {
     <Section
       title="Plan"
       description="Applies to every organization on this account."
-      action={status.kind === "paid" ? undefined : <Button asChild><Link href="/pricing">Upgrade</Link></Button>}
+      action={
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button asChild variant="outline"><Link href="/billing">Billing</Link></Button>
+          {status.kind !== "paid" && status.kind !== "payment_overdue" && <Button asChild><Link href="/pricing">Upgrade</Link></Button>}
+        </div>
+      }
     >
       <div className="space-y-5 px-6 py-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

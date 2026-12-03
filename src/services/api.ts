@@ -24,6 +24,7 @@ import {
   AssignableWorkspaceRole,
 } from "@/types/workspace";
 import { Entitlements } from "@/types/entitlements";
+import type { BillingSubscription } from "@/types/billing";
 import {
   MailboxInvite,
   MailboxInviteRecord,
@@ -389,12 +390,29 @@ export async function getEntitlements(workspaceId?: string): Promise<Entitlement
   return {
     ...raw,
     trialEndsAt: raw.trialEndsAt ?? null,
+    gracePeriodEndsAt: raw.gracePeriodEndsAt ?? null,
     usage: {
       workspaces_used: raw.usage?.workspaces_used ?? 0,
       teams_used: raw.usage?.teams_used ?? raw.usage?.orgs_used ?? 0,
       mailboxes_used: raw.usage?.mailboxes_used ?? 0,
     },
   };
+}
+
+// ── Billing ──────────────────────────────────────────────────────────────────
+
+/** Starts Stripe Checkout for a plan; the backend picks the price. Returns the hosted Checkout URL. */
+export function startCheckout(planSlug: string): Promise<{ url: string }> {
+  return apiRequest<{ url: string }>("/api/billing/checkout", { method: "POST", body: { planSlug } });
+}
+
+/** Returns a Stripe Customer Portal URL (payment method, invoices, plan changes, cancellation). */
+export function openBillingPortal(): Promise<{ url: string }> {
+  return apiRequest<{ url: string }>("/api/billing/portal", { method: "POST" });
+}
+
+export function getBillingSubscription(): Promise<BillingSubscription> {
+  return apiRequest<BillingSubscription>("/api/billing/subscription");
 }
 
 // ── Reporting ────────────────────────────────────────────────────────────────
