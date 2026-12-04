@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -43,16 +44,22 @@ export function EntitlementsProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the latest request may update state: a slower, older response could bring back the previous plan.
+  const latestRequest = useRef(0);
+
   const fetchEntitlements = useCallback(async () => {
+    const request = ++latestRequest.current;
+    const isLatest = () => request === latestRequest.current;
     setIsLoading(true);
     try {
       const next = await getEntitlements();
+      if (!isLatest()) return;
       setEntitlements(next);
       setError(null);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load entitlements");
+      if (isLatest()) setError(loadError instanceof Error ? loadError.message : "Failed to load entitlements");
     } finally {
-      setIsLoading(false);
+      if (isLatest()) setIsLoading(false);
     }
   }, []);
 
