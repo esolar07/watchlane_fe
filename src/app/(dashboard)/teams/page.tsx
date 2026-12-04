@@ -26,6 +26,7 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import { useWorkspaceMailboxes } from "@/hooks/useWorkspaceMailboxes";
 import { useConnectMailbox } from "@/hooks/useConnectMailbox";
 import { BillingErrorMessage, LimitReachedHint } from "@/components/BillingNotice";
+import { PageLoader } from "@/components/LogoLoader";
 
 function formatRelativeTime(dateString: string): string {
   const then = new Date(dateString).getTime();
@@ -108,11 +109,7 @@ export default function TeamsPage() {
   }
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (teams.length === 0) {

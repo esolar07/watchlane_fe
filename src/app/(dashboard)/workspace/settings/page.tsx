@@ -39,6 +39,7 @@ import type { EmailAccount } from "@/types/email-account";
 import type { TeamDetail } from "@/types/team";
 import type { AssignableWorkspaceRole, WorkspaceMember } from "@/types/workspace";
 import { DangerZone, MailboxesSection, MemberRow, Pill, ROLE_LABEL, Section } from "@/components/settings/SettingsParts";
+import { PageLoader } from "@/components/LogoLoader";
 
 const ASSIGNABLE_ROLES: AssignableWorkspaceRole[] = ["ADMIN", "MEMBER"];
 
@@ -86,11 +87,7 @@ export default function WorkspaceSettingsPage() {
   }, [activeWorkspace]);
 
   if (!activeWorkspace || teamsLoading) {
-    return (
-      <div className="flex justify-center py-24">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const canManage = activeWorkspace.role === "OWNER" || activeWorkspace.role === "ADMIN";

@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getInviteUrl } from "@/services/api";
+import { LogoLoader } from "@/components/LogoLoader";
 
 function InviteContent() {
   const searchParams = useSearchParams();
@@ -50,7 +51,7 @@ function InviteContent() {
     <Card className="shadow-lg">
       {isLoading ? (
         <CardContent className="flex items-center justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          <LogoLoader />
         </CardContent>
       ) : error ? (
         <>
@@ -141,7 +142,7 @@ export default function InvitePage() {
           fallback={
             <Card className="shadow-lg">
               <CardContent className="flex items-center justify-center py-12">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <LogoLoader />
               </CardContent>
             </Card>
           }

@@ -30,6 +30,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { formatMinutes } from "@/lib/utils";
 import { DangerZone, MemberRow, Pill, ROLE_LABEL, Section } from "@/components/settings/SettingsParts";
 import { TeamTabNav } from "@/components/team-tab-nav";
+import { PageLoader } from "@/components/LogoLoader";
 
 
 function formatDate(dateString: string) {
@@ -163,11 +164,7 @@ export default function OrganizationSettingsPage() {
   }
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (notFound || !team) {

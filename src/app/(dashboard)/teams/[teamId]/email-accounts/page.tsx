@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/useMe";
 import { BillingErrorMessage, LimitReachedHint } from "@/components/BillingNotice";
 import type { EmailAccount } from "@/types/email-account";
 import type { TeamRole } from "@/types/team";
+import { PageLoader } from "@/components/LogoLoader";
 
 export default function TeamEmailAccountsPage() {
   const params = useParams<{ teamId: string }>();
@@ -92,11 +93,7 @@ export default function TeamEmailAccountsPage() {
 }
 
 function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function ErrorCard({ message }: { message: string }) {

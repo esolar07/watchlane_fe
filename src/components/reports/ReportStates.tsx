@@ -6,11 +6,12 @@ import { BillingErrorMessage, describeBillingError } from "@/components/BillingN
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { isNotFoundError, isPermissionError } from "@/lib/errors";
+import { PageLoader } from "@/components/LogoLoader";
 
 export function ReportLoading({ label = "Loading report" }: { label?: string }) {
   return (
-    <div role="status" aria-label={label} className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+    <div role="status" aria-label={label}>
+      <PageLoader />
     </div>
   );
 }

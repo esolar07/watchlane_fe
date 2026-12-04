@@ -20,6 +20,7 @@ import type { EmailAccount, EmailFolder } from "@/types/email-account";
 import { FolderTree } from "@/components/folder-tree";
 import { BillingErrorMessage, FeatureLockedHint } from "@/components/BillingNotice";
 import type { MonitoredState } from "@/components/folder-monitored-control";
+import { PageLoader } from "@/components/LogoLoader";
 export default function EmailAccountFoldersPage() {
   const params = useParams<{ accountId: string; teamId: string }>();
   const router = useRouter();
@@ -150,9 +151,7 @@ export default function EmailAccountFoldersPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <PageLoader />
       ) : loadError ? (
         <Card className="border-destructive/30 bg-destructive/5">
           <CardContent className="flex items-center gap-3 py-6">

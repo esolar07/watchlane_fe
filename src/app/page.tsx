@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { clearReturnPath, peekReturnPath } from "@/lib/return-path";
+import { LogoLoader } from "@/components/LogoLoader";
 
 /**
  * The Microsoft sign-in callback lands here. Send the user back to the page that sent them to
@@ -18,7 +19,7 @@ export default function Home() {
 
   return (
     <div className="flex h-screen items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <LogoLoader />
     </div>
   );
 }

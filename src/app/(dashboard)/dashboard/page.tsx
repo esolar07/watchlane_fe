@@ -22,6 +22,7 @@ import { useWorkspaceMailboxes, workspaceHasNoMailboxes } from "@/hooks/useWorks
 import { canComparePrevious, presetRangeLabel, previousPeriodLabel, type DatePreset } from "@/lib/date-presets";
 import { cn, formatMinutes } from "@/lib/utils";
 import { createFirstTeam } from "@/lib/workspace/create";
+import { PageLoader } from "@/components/LogoLoader";
 
 export default function DashboardPage() {
   const { viewingAllWorkspaces, workspaces, activeWorkspace } = useWorkspace();
@@ -258,11 +259,7 @@ function KpiRow({ current, previous, datePreset, trend }: {
 }
 
 function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function EmptyOrgsState() {

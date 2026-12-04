@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { PlanGate } from "@/components/PlanGate";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { loginUrlFor } from "@/lib/return-path";
+import { LogoLoader } from "@/components/LogoLoader";
 
 // Pages a user without any workspace can still open (e.g. to upgrade after the trial).
 const NO_WORKSPACE_PATHS = ["/pricing", "/billing", "/profile", "/help"];
@@ -45,7 +46,7 @@ export default function DashboardLayout({
 function FullScreenSpinner() {
   return (
     <div className="flex h-screen items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <LogoLoader />
     </div>
   );
 }

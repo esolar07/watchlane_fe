@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             collapsed && "md:pl-[68px]",
           )}
         >
-          <div className="mx-auto w-full max-w-[1440px] p-4 md:px-6 md:py-6">{children}</div>
+          <div className="relative mx-auto min-h-[calc(100vh-3rem-var(--trial-bar-h,0px))] w-full max-w-[1440px] p-4 md:px-6 md:py-6">{children}</div>
         </main>
       </div>
     </TooltipProvider>

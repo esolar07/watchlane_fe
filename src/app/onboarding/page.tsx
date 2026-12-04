@@ -11,6 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { createWorkspaceWithFirstTeam } from "@/lib/workspace/create";
 import { trackSignupConversion } from "@/lib/analytics";
+import { LogoLoader } from "@/components/LogoLoader";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -51,7 +52,7 @@ export default function OnboardingPage() {
   if (!ready || !user || (alreadyHasWorkspace && !submitting && !error)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <LogoLoader />
       </div>
     );
   }

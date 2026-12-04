@@ -11,6 +11,7 @@ import { ENTERPRISE_PLAN_SLUG, planBadge, planFeatureLines, planPriceParts, visi
 import { cn } from "@/lib/utils";
 import type { BillingIntent } from "@/lib/billing-action";
 import type { Plan } from "@/types/plan";
+import { LogoLoader } from "@/components/LogoLoader";
 
 interface PlanPickerProps {
   title: string;
@@ -43,7 +44,7 @@ function PlanCards() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-16">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <LogoLoader />
       </div>
     );
   }

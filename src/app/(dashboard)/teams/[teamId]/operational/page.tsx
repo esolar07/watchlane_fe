@@ -19,6 +19,7 @@ import { TeamThreadTable } from "@/components/team-thread-table";
 import { TeamTabNav } from "@/components/team-tab-nav";
 import { getDateRange, type DatePreset } from "@/lib/date-presets";
 import type { TeamDashboard } from "@/types/dashboard";
+import { PageLoader } from "@/components/LogoLoader";
 
 export default function TeamOperationalPage() {
   const params = useParams<{ teamId: string }>();
@@ -162,11 +163,7 @@ function DashboardBody({
 }
 
 function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function ErrorState({ message }: { message: string }) {

@@ -27,6 +27,7 @@ import {
   revokeMailboxInvite,
 } from "@/services/api";
 import type { MailboxInvite } from "@/types/mailbox-invite";
+import { LogoLoader } from "@/components/LogoLoader";
 
 interface MailboxInvitePanelProps {
   teamId: string;
@@ -292,7 +293,7 @@ function InviteList({
 function ListSkeleton() {
   return (
     <div className="flex items-center justify-center py-6">
-      <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <LogoLoader className="h-12 w-8" />
     </div>
   );
 }

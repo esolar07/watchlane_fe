@@ -15,6 +15,7 @@ import { useConnectMailbox } from "@/hooks/useConnectMailbox";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useWorkspacesOverview, workspaceViewPath, type WorkspaceOverview } from "@/hooks/useWorkspacesOverview";
 import { cn } from "@/lib/utils";
+import { PageLoader } from "@/components/LogoLoader";
 
 const TILE_TONES = ["bg-primary/12", "bg-info/12", "bg-success/12", "bg-destructive/10", "bg-warning/12"];
 
@@ -49,9 +50,7 @@ export default function WorkspacesPage() {
         <p className="mt-1 text-muted-foreground">{isLoading ? " " : summaryLine(overviews)}</p>
       </div>
       {isLoading ? (
-        <div className="flex justify-center py-24">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <PageLoader />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {overviews.map((overview, index) => (

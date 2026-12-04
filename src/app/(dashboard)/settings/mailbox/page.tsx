@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { BillingErrorMessage } from "@/components/BillingNotice";
 import { ApiError, type ApiErrorCode } from "@/lib/errors";
 import { takeConnectingTeam } from "@/lib/mailbox-connect";
+import { PageLoader } from "@/components/LogoLoader";
 
 const BILLING_ERROR_CODES: ApiErrorCode[] = ["TRIAL_EXPIRED", "SUBSCRIPTION_REQUIRED", "LIMIT_REACHED", "FEATURE_NOT_AVAILABLE"];
 
@@ -51,7 +52,7 @@ function MailboxRedirect() {
       </div>
     );
   }
-  return <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />;
+  return <PageLoader />;
 }
 
 export default function MailboxPage() {

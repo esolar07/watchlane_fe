@@ -31,6 +31,7 @@ import {
   complianceBg,
 } from "@/components/coverage-metrics";
 import type { PerformanceDashboard } from "@/types/dashboard";
+import { PageLoader } from "@/components/LogoLoader";
 
 export default function TeamPerformancePage() {
   const params = useParams<{ teamId: string }>();
@@ -109,11 +110,7 @@ function PerformanceContent({
 }
 
 function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function ErrorState({ message }: { message: string }) {

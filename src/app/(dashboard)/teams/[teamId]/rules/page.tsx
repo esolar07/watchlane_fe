@@ -29,6 +29,7 @@ import {
   type Rule,
   type ScopeKind,
 } from "@/types/rule";
+import { PageLoader } from "@/components/LogoLoader";
 
 const scopeIcon: Record<ScopeKind, typeof Building2> = {
   TEAM: Building2,
@@ -109,9 +110,7 @@ export default function TeamRulesPage() {
       />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <PageLoader />
       ) : error ? (
         <Card className="border-destructive/30 bg-destructive/5">
           <CardContent className="flex items-center gap-3 py-6">

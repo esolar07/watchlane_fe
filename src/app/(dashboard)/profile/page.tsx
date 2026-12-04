@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMe } from "@/hooks/useMe";
 import { updateMe } from "@/services/api";
+import { PageLoader } from "@/components/LogoLoader";
 
 export default function ProfilePage() {
   const { user, isLoading, refetch } = useMe();
@@ -91,9 +92,5 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 }
 
 function Loading() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-    </div>
-  );
+  return <PageLoader />;
 }

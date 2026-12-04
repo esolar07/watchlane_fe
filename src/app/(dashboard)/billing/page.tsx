@@ -13,6 +13,7 @@ import { salesContactHref } from "@/lib/billing-action";
 import { formatTrialDate } from "@/lib/trial";
 import { cn } from "@/lib/utils";
 import type { BillingSubscription } from "@/types/billing";
+import { LogoLoader } from "@/components/LogoLoader";
 
 export default function BillingPage() {
   return (
@@ -162,7 +163,7 @@ function Notice({ tone, icon, action, children }: { tone: Tone; icon: React.Reac
 function LoadingCard() {
   return (
     <div className="flex justify-center rounded-lg border py-12">
-      <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <LogoLoader className="h-18 w-12" />
     </div>
   );
 }
